@@ -13,6 +13,10 @@
     <InternalsVisibleTo Include="AstroNucleaus.Infrastructure.Tests" />
   </ItemGroup>
 
+  <ItemGroup>
+    <EmbeddedResource Include="SProcess\Data\stellar-beta-decay-ty87.csv" LogicalName="AstroNucleaus.StellarBetaDecay.TY87.csv" />
+  </ItemGroup>
+
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>

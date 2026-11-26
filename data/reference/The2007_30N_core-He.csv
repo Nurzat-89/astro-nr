@@ -1,0 +1,34 @@
+# name: The+ 2007, 30 Msun (30N), end of core He
+# quantity: mass fraction
+# source: The, El Eid & Meyer 2007, ApJ 655, 1058 (arXiv:astro-ph/0609788), Table 4, model 30N; 22Ne(a,n) rate of Jaeger et al. 2001.
+# X = (X/Xsun from the paper) x Xsun, Xsun = Grevesse & Noels 1993 at Z = 0.02 (NuGrid iniab2.0E-02GN93).
+# The paper normalises to Anders & Grevesse 1989; for Fe and heavier, GN93 uses the same meteoritic values.
+# Initial composition solar (Z ~ 0.02): compare on "Normalised to an isotope", or run the app with Z = 0.02.
+isotope, X
+Fe-58, 4.145E-04
+Co-59, 1.444E-04
+Ni-61, 5.993E-05
+Ni-62, 1.217E-04
+Ni-64, 6.572E-05
+Cu-63, 4.666E-05
+Cu-65, 5.028E-05
+Zn-64, 4.265E-05
+Zn-66, 5.482E-05
+Zn-67, 1.159E-05
+Zn-68, 5.144E-05
+Zn-70, 6.465E-09
+Ge-70, 9.201E-06
+Ge-72, 8.860E-06
+Ge-73, 1.591E-06
+Ge-74, 6.208E-06
+As-75, 7.116E-07
+Se-76, 1.863E-06
+Se-80, 1.814E-07
+Kr-80, 9.066E-07
+Kr-82, 2.023E-06
+Kr-86, 1.006E-07
+Rb-87, 1.119E-08
+Sr-86, 7.078E-07
+Sr-87, 4.388E-07
+Sr-88, 1.259E-06
+Zr-96, 1.425E-10

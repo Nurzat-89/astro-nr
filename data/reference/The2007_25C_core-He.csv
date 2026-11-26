@@ -1,0 +1,34 @@
+# name: The+ 2007, 25 Msun (25C), end of core He
+# quantity: mass fraction
+# source: The, El Eid & Meyer 2007, ApJ 655, 1058 (arXiv:astro-ph/0609788), Table 3, model 25C; 22Ne(a,n) rate of Caughlan & Fowler 1988.
+# X = (X/Xsun from the paper) x Xsun, Xsun = Grevesse & Noels 1993 at Z = 0.02 (NuGrid iniab2.0E-02GN93).
+# The paper normalises to Anders & Grevesse 1989; for Fe and heavier, GN93 uses the same meteoritic values.
+# Initial composition solar (Z ~ 0.02): compare on "Normalised to an isotope", or run the app with Z = 0.02.
+isotope, X
+Fe-58, 3.786E-04
+Co-59, 1.357E-04
+Ni-61, 6.135E-05
+Ni-62, 1.304E-04
+Ni-64, 8.191E-05
+Cu-63, 5.161E-05
+Cu-65, 6.221E-05
+Zn-64, 4.930E-05
+Zn-66, 7.158E-05
+Zn-67, 1.527E-05
+Zn-68, 7.319E-05
+Zn-70, 8.830E-09
+Ge-70, 1.392E-05
+Ge-72, 1.389E-05
+Ge-73, 2.502E-06
+Ge-74, 1.015E-05
+As-75, 1.171E-06
+Se-76, 3.124E-06
+Se-80, 2.854E-07
+Kr-80, 1.591E-06
+Kr-82, 3.655E-06
+Kr-86, 1.169E-07
+Rb-87, 1.534E-08
+Sr-86, 1.356E-06
+Sr-87, 8.442E-07
+Sr-88, 2.270E-06
+Zr-96, 1.068E-10

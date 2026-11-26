@@ -46,11 +46,18 @@ public sealed partial class NndcSProcessDataSource : ISProcessDataSource
     {
         var (macs, endfCount, eafCount) = ReadMacs(macsArchive, cancellationToken);
         var decays = ReadDecays(decayArchive, MinZForDecay, maxZ, cancellationToken);
+        var isomeric = ReadIsomericCaptures(decayArchive, maxZ);
 
         var description =
             $"MACS: NNDC (Pritychenko & Mughabghab 2012) from ENDF/B-VII.1 ({endfCount} nuclides) + EAF-2010 ({eafCount} more); " +
-            $"decay: ENDF/B-VIII.0 decay sub-library ({decays.Count} nuclides, Z {MinZForDecay}–{maxZ}).";
-        return new SProcessNuclearData(macs, decays, description);
+            $"decay: ENDF/B-VIII.0 decay sub-library ({decays.Count} nuclides, Z {MinZForDecay}–{maxZ}); " +
+            StellarDecayTable.Description +
+            string.Concat(isomeric.Select(c => $"; {c.Target}(n,γ) to the isomer: {c.IsomerFraction:0.###} ({c.Source})")) + ".";
+        return new SProcessNuclearData(macs, decays, description)
+        {
+            StellarDecays = StellarDecayTable.Load(),
+            IsomericCaptures = isomeric,
+        };
     }
 
     internal static (Dictionary<Nuclide, MaxwellianCrossSection> Macs, int EndfCount, int EafCount) ReadMacs(
@@ -97,6 +104,33 @@ public sealed partial class NndcSProcessDataSource : ISProcessDataSource
                 var a = int.Parse(match.Groups["a"].Value, System.Globalization.CultureInfo.InvariantCulture);
                 result[new Nuclide(z, a)] = decay;
             }
+        }
+
+        return result;
+    }
+
+    /// <summary>
+    /// Captures that populate a short-lived isomer: target, fraction to the isomer, ENDF decay file of the isomer.
+    /// </summary>
+    private static readonly (Nuclide Target, double Fraction, string IsomerFile, string Source)[] IsomericCaptureData =
+    [
+        // ⁸⁴Kr(n,γ)⁸⁵Kr^m (304.9 keV, 4.48 h): 58.6 % of the captures at 30 keV.
+        (new Nuclide(36, 84), 0.586, "dec-036_Kr_085m1.endf", "KADoNiS v1.0; Tessler et al. 2021"),
+    ];
+
+    internal List<IsomericCapture> ReadIsomericCaptures(string archivePath, int maxZ)
+    {
+        var result = new List<IsomericCapture>();
+        using var archive = ZipFile.OpenRead(archivePath);
+        foreach (var (target, fraction, file, source) in IsomericCaptureData.Where(d => d.Target.Z <= maxZ))
+        {
+            var entry = archive.Entries.FirstOrDefault(e => e.Name.Equals(file, StringComparison.OrdinalIgnoreCase));
+            if (entry is null)
+                continue;
+
+            using var reader = new StreamReader(entry.Open(), Encoding.Latin1);
+            if (_parser.Parse(reader).Materials.FirstOrDefault()?.Decay is { IsStable: false } decay)
+                result.Add(new IsomericCapture(target, fraction, decay, source));
         }
 
         return result;

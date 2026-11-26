@@ -42,6 +42,14 @@ public sealed record NuclideAbundance(
 {
     public bool IsStable => double.IsPositiveInfinity(HalfLifeSeconds);
 
+    /// <summary>Half-life during the neutron-capture phase (stellar β-decay rate where available, else laboratory).</summary>
+    public double StellarHalfLifeSeconds { get; init; } = double.PositiveInfinity;
+
+    /// <summary>True when the stellar half-life differs from the laboratory one by more than 10 %.</summary>
+    public bool HasStellarHalfLife =>
+        !double.IsPositiveInfinity(StellarHalfLifeSeconds) &&
+        (IsStable || Math.Abs(Math.Log(StellarHalfLifeSeconds / HalfLifeSeconds)) > Math.Log(1.1));
+
     /// <summary>Final over initial mass fraction; infinite for nuclides that were not present initially.</summary>
     public double ProductionFactor => InitialMassFraction > 0 ? DecayedMassFraction / InitialMassFraction : double.PositiveInfinity;
 }

@@ -17,26 +17,62 @@ internal sealed class CaptureNetwork
     private readonly double[] _sigmaCm2;
     private readonly double[] _lambda;
     private readonly double[] _halfLife;
-    private readonly int[] _captureTarget;
-    private readonly int[] _captureParent;
+    private readonly (int Target, double Fraction)[][] _captureProducts;
+    private readonly (int Parent, double Fraction)[][] _captureFeeds;
     private readonly (int Target, double Fraction, int DaughterA)[][] _decayTargets;
+    private readonly double[] _labLambda;
+    private readonly (int Target, double Fraction, int DaughterA)[][] _labDecayTargets;
     private readonly (int Start, int Count)[] _blocks;
 
     public CaptureNetwork(SProcessNuclearData data, Nuclide seed, int maxZ, double kTkeV)
+        : this(data, [seed], maxZ, kTkeV)
     {
-        // Breadth-first search from the seed over captures and decays.
+    }
+
+    /// <param name="stellarDecays">
+    /// Decay channels (daughter, rate in 1/s) under the conditions of the run. They replace the laboratory decay of
+    /// the parent during <see cref="Step"/>; <see cref="DecayShortLived"/> always uses laboratory decays.
+    /// </param>
+    /// <param name="captureProducts">
+    /// Products of a neutron capture (all with mass number A+1) and their probabilities, for targets whose capture
+    /// does not simply go to (Z, A+1), e.g. through a short-lived isomer. Others capture to (Z, A+1).
+    /// </param>
+    public CaptureNetwork(
+        SProcessNuclearData data,
+        IEnumerable<Nuclide> initial,
+        int maxZ,
+        double kTkeV,
+        IReadOnlyDictionary<Nuclide, IReadOnlyList<(Nuclide Daughter, double Rate)>>? stellarDecays = null,
+        IReadOnlyDictionary<Nuclide, IReadOnlyList<(Nuclide Product, double Fraction)>>? captureProducts = null)
+    {
+        stellarDecays ??= new Dictionary<Nuclide, IReadOnlyList<(Nuclide Daughter, double Rate)>>();
+        captureProducts ??= new Dictionary<Nuclide, IReadOnlyList<(Nuclide Product, double Fraction)>>();
+        if (captureProducts.Any(p => p.Value.Any(q => q.Product.A != p.Key.A + 1)))
+            throw new ArgumentException("Capture products must have mass number A + 1.", nameof(captureProducts));
+
+        IEnumerable<(Nuclide Product, double Fraction)> Products(Nuclide target) =>
+            captureProducts.TryGetValue(target, out var list) ? list : [(target with { A = target.A + 1 }, 1.0)];
+        // Breadth-first search from the initial nuclei over captures and decays.
         var reachable = new SortedSet<Nuclide>();
         var queue = new Queue<Nuclide>();
-        if (HasData(data, seed))
+        var lowestZ = int.MaxValue;
+        foreach (var start in initial)
         {
-            reachable.Add(seed);
-            queue.Enqueue(seed);
+            if (start.Z <= maxZ && HasData(data, start) && reachable.Add(start))
+            {
+                queue.Enqueue(start);
+                lowestZ = Math.Min(lowestZ, start.Z);
+            }
         }
+
+        var seed = new Nuclide(lowestZ, 0);
 
         while (queue.Count > 0)
         {
             var nuclide = queue.Dequeue();
-            foreach (var next in Successors(data, nuclide, kTkeV))
+            var stellarDaughters = stellarDecays.GetValueOrDefault(nuclide)?.Where(c => c.Rate > 0).Select(c => c.Daughter) ?? [];
+            var captured = data.CaptureBarns(nuclide, kTkeV) > 0 ? Products(nuclide).Select(p => p.Product) : [];
+            foreach (var next in Successors(data, nuclide).Concat(captured).Concat(stellarDaughters))
             {
                 if (next.Z >= seed.Z && next.Z <= maxZ && HasData(data, next) && reachable.Add(next))
                     queue.Enqueue(next);
@@ -50,22 +86,29 @@ internal sealed class CaptureNetwork
         _sigmaCm2 = new double[count];
         _lambda = new double[count];
         _halfLife = new double[count];
-        _captureTarget = new int[count];
-        _captureParent = new int[count];
+        _captureProducts = new (int, double)[count][];
+        var feeds = Enumerable.Range(0, count).Select(_ => new List<(int, double)>()).ToArray();
         _decayTargets = new (int, double, int)[count][];
+        _labLambda = new double[count];
+        _labDecayTargets = new (int, double, int)[count][];
 
         for (var i = 0; i < count; i++)
         {
             var nuclide = _species[i];
             _sigmaCm2[i] = data.CaptureBarns(nuclide, kTkeV) * 1e-24;
             var decay = data.Decays.GetValueOrDefault(nuclide) ?? RadioactiveDecay.Stable;
-            _lambda[i] = decay.DecayConstant;
+            _labLambda[i] = decay.DecayConstant;
             _halfLife[i] = decay.HalfLifeSeconds;
-            _captureTarget[i] = _index.GetValueOrDefault(nuclide with { A = nuclide.A + 1 }, -1);
-            _captureParent[i] = _index.GetValueOrDefault(nuclide with { A = nuclide.A - 1 }, -1);
+            _captureProducts[i] = Products(nuclide).Where(p => p.Fraction > 0)
+                .Select(p => (_index.GetValueOrDefault(p.Product, -1), p.Fraction)).ToArray();
+            foreach (var (target, fraction) in _captureProducts[i])
+            {
+                if (target >= 0)
+                    feeds[target].Add((i, fraction));
+            }
 
             var total = decay.Branches.Where(b => b.Fraction > 0).Sum(b => b.Fraction);
-            _decayTargets[i] = decay.IsStable || total <= 0
+            _labDecayTargets[i] = decay.IsStable || total <= 0
                 ? []
                 : decay.Branches
                     .Where(b => b.Fraction > 0)
@@ -76,6 +119,21 @@ internal sealed class CaptureNetwork
                         return (target, b.Fraction / total, daughter.A);
                     })
                     .ToArray();
+
+            var stellar = stellarDecays.GetValueOrDefault(nuclide)?.Where(c => c.Rate > 0).ToArray();
+            if (stellar is { Length: > 0 })
+            {
+                var rate = stellar.Sum(c => c.Rate);
+                _lambda[i] = rate;
+                _decayTargets[i] = stellar
+                    .Select(c => (_index.GetValueOrDefault(c.Daughter, -1), c.Rate / rate, c.Daughter.A))
+                    .ToArray();
+            }
+            else
+            {
+                _lambda[i] = _labLambda[i];
+                _decayTargets[i] = _labDecayTargets[i];
+            }
         }
 
         var blocks = new List<(int, int)>();
@@ -88,6 +146,7 @@ internal sealed class CaptureNetwork
         }
 
         _blocks = blocks.ToArray();
+        _captureFeeds = feeds.Select(f => f.ToArray()).ToArray();
     }
 
     public IReadOnlyList<Nuclide> Species => _species;
@@ -98,7 +157,11 @@ internal sealed class CaptureNetwork
 
     public double SigmaCm2(int i) => _sigmaCm2[i];
 
+    /// <summary>Laboratory half-life (s).</summary>
     public double HalfLife(int i) => _halfLife[i];
+
+    /// <summary>Half-life (s) used during the neutron-capture phase (stellar where available).</summary>
+    public double EffectiveHalfLife(int i) => _lambda[i] > 0 ? Math.Log(2) / _lambda[i] : double.PositiveInfinity;
 
     /// <summary>Σ Yᵢ σᵢ over the network (mol/g · cm²).</summary>
     public double AbsorptionSum(double[] y)
@@ -137,9 +200,8 @@ internal sealed class CaptureNetwork
             // Captures from the block of A-1 (already solved) feed this block.
             for (var r = 0; r < size; r++)
             {
-                var parent = _captureParent[start + r];
-                if (parent >= 0)
-                    b[r] += dt * flux * _sigmaCm2[parent] * y[parent];
+                foreach (var (parent, fraction) in _captureFeeds[start + r])
+                    b[r] += dt * flux * _sigmaCm2[parent] * y[parent] * fraction;
             }
 
             // Decays inside the block (β-, β+/EC keep A) couple the isobars.
@@ -165,11 +227,16 @@ internal sealed class CaptureNetwork
             if (y[i] <= 0)
                 continue;
 
-            if (_captureTarget[i] < 0 && _sigmaCm2[i] > 0)
+            if (_sigmaCm2[i] > 0)
             {
-                var flow = dt * flux * _sigmaCm2[i] * y[i];
-                lostMoles += flow;
-                lostMass += flow * (_species[i].A + 1);
+                foreach (var (target, fraction) in _captureProducts[i])
+                {
+                    if (target >= 0)
+                        continue;
+                    var flow = dt * flux * _sigmaCm2[i] * y[i] * fraction;
+                    lostMoles += flow;
+                    lostMass += flow * (_species[i].A + 1);
+                }
             }
 
             foreach (var (target, fraction, daughterA) in _decayTargets[i])
@@ -202,13 +269,13 @@ internal sealed class CaptureNetwork
             var moved = false;
             for (var i = 0; i < y.Length; i++)
             {
-                if (y[i] <= 0 || _lambda[i] <= 0 || _halfLife[i] >= halfLifeCutoffSeconds || _decayTargets[i].Length == 0)
+                if (y[i] <= 0 || _labLambda[i] <= 0 || _halfLife[i] >= halfLifeCutoffSeconds || _labDecayTargets[i].Length == 0)
                     continue;
 
                 var amount = y[i];
                 y[i] = 0;
                 moved = true;
-                foreach (var (target, fraction, daughterA) in _decayTargets[i])
+                foreach (var (target, fraction, daughterA) in _labDecayTargets[i])
                 {
                     if (target >= 0)
                         y[target] += amount * fraction;
@@ -227,11 +294,9 @@ internal sealed class CaptureNetwork
     private static bool HasData(SProcessNuclearData data, Nuclide nuclide) =>
         data.CaptureCrossSections.ContainsKey(nuclide) || data.Decays.ContainsKey(nuclide);
 
-    private static IEnumerable<Nuclide> Successors(SProcessNuclearData data, Nuclide nuclide, double kTkeV)
+    /// <summary>Laboratory decay daughters (capture products are added by the caller).</summary>
+    private static IEnumerable<Nuclide> Successors(SProcessNuclearData data, Nuclide nuclide)
     {
-        if (data.CaptureBarns(nuclide, kTkeV) > 0)
-            yield return nuclide with { A = nuclide.A + 1 };
-
         if (data.Decays.TryGetValue(nuclide, out var decay) && !decay.IsStable)
         {
             foreach (var branch in decay.Branches.Where(b => b.Fraction > 0 && !b.IsFission))

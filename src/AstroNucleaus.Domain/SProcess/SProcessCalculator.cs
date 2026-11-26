@@ -14,8 +14,14 @@ namespace AstroNucleaus.Domain.SProcess;
 /// production and capture: n_n = ρ·Y(α)·Y(²²Ne)·N_A⟨σv⟩(α,n) / (v_T·Σ Yᵢ·σᵢ), with σᵢ the Maxwellian-averaged
 /// capture cross sections at kT of all network nuclei and the light poisons (¹²C, ¹⁶O, ²⁰,²²Ne, ²⁴⁻²⁶Mg).
 /// Each nucleus then captures at the rate n_n·v_T·σᵢ.</para>
-/// <para>Simplifications: terrestrial half-lives (no temperature dependence), ground states only,
-/// neutrons captured by ¹⁶O are not recycled through ¹⁷O(α,n), and no convective mixing with other zones.</para>
+/// <para>Heavy nuclei start either as ⁵⁶Fe alone or as the solar isotopic mix scaled to the ⁵⁶Fe seed
+/// (<see cref="SolarComposition"/>). During the run, β-decay and electron-capture rates of branch points depend on
+/// temperature and electron density where stellar rates are given (Takahashi &amp; Yokoi 1987); otherwise
+/// laboratory half-lives are used. After the run, short-lived nuclei decay with laboratory rates.</para>
+/// <para>Captures that populate a short-lived isomer (⁸⁴Kr(n,γ)⁸⁵Kr^m) are split between the ground state and the
+/// isomer's decay products (<see cref="IsomericCapture"/>).</para>
+/// <para>Simplifications: no other isomers, neutrons captured
+/// by ¹⁶O are not recycled through ¹⁷O(α,n), and no convective mixing with other zones.</para>
 /// </remarks>
 public sealed class SProcessCalculator
 {
@@ -49,15 +55,32 @@ public sealed class SProcessCalculator
 
         var conditions = GetConditions(parameters);
         var seed = StellarCoreModel.Fe56;
-        var network = new CaptureNetwork(_data, seed, parameters.MaxZ, conditions.KTkeV);
+        var initial = StellarCoreModel.InitialMassFractions(parameters.Metallicity);
+        var heavy = parameters.Composition == InitialComposition.Solar
+            ? SolarComposition.ScaledToFe56(initial[seed], parameters.MaxZ)
+            : new Dictionary<Nuclide, double> { [seed] = initial[seed] };
+
+        var stellarDecays = parameters.StellarDecayRates ? StellarDecays(conditions) : null;
+        var captureProducts = parameters.IsomericCaptures
+            ? _data.IsomericCaptures
+                .Where(c => c.IsomerDecay.HalfLifeSeconds < IsomericCapture.MaxIsomerHalfLifeSeconds)
+                .ToDictionary(c => c.Target, c => c.Products())
+            : null;
+        var network = new CaptureNetwork(
+            _data, heavy.Keys.Where(n => n.Z >= seed.Z).Prepend(seed), parameters.MaxZ, conditions.KTkeV, stellarDecays, captureProducts);
         var seedIndex = network.IndexOf(seed);
         if (seedIndex < 0)
             throw new InvalidOperationException($"The nuclear data has no entry for {seed}.");
 
-        // Initial composition (Y = X / A, mol/g).
-        var initial = StellarCoreModel.InitialMassFractions(parameters.Metallicity);
+        // Initial composition (Y = X / A, mol/g); heavy isotopes without data are left out.
         var y = new double[network.Count];
-        y[seedIndex] = initial[seed] / seed.A;
+        foreach (var (nuclide, massFraction) in heavy)
+        {
+            var index = network.IndexOf(nuclide);
+            if (index >= 0)
+                y[index] = massFraction / nuclide.A;
+        }
+
         var initialFe = y[seedIndex];
         var initialY = (double[])y.Clone();
 
@@ -164,7 +187,10 @@ public sealed class SProcessCalculator
                 y[i] / initialFe,
                 decayed[i] / initialFe,
                 network.HalfLife(i),
-                network.SigmaCm2(i) * 1e24));
+                network.SigmaCm2(i) * 1e24)
+            {
+                StellarHalfLifeSeconds = network.EffectiveHalfLife(i),
+            });
         }
 
         return new SProcessResult(
@@ -199,6 +225,21 @@ public sealed class SProcessCalculator
             poisons[StellarCoreModel.C12] = parameters.CarbonFractionOfAsh * burntHelium / 12;
             poisons[StellarCoreModel.O16] = (1 - parameters.CarbonFractionOfAsh) * burntHelium / 16;
         }
+    }
+
+    /// <summary>Electron density (cm⁻³) of the fully ionised He/C/O core: n_e = ρ·N_A·Y_e with Y_e = 0.5.</summary>
+    public static double ElectronDensity(double density) => density * 6.02214076e23 * 0.5;
+
+    /// <summary>Stellar decay channels evaluated at the temperature and electron density of the run.</summary>
+    private Dictionary<Nuclide, IReadOnlyList<(Nuclide Daughter, double Rate)>> StellarDecays(SProcessConditions conditions)
+    {
+        var t8 = conditions.TemperatureGK * 10;
+        var electronDensity = ElectronDensity(conditions.Density);
+        return _data.StellarDecays
+            .GroupBy(c => c.Parent)
+            .ToDictionary(
+                g => g.Key,
+                g => (IReadOnlyList<(Nuclide, double)>)g.Select(c => (c.Daughter, c.Rate(t8, electronDensity) > 1e-29 ? c.Rate(t8, electronDensity) : 0.0)).ToList());
     }
 
     public static SProcessConditions GetConditions(SProcessParameters parameters)

@@ -33,6 +33,24 @@ public sealed record SProcessParameters
     /// <summary>Heaviest element in the network (Z = 42 is Mo).</summary>
     public int MaxZ { get; init; } = 42;
 
+    /// <summary>
+    /// Heavy nuclei at the start: the ⁵⁶Fe seed alone, or all isotopes up to <see cref="MaxZ"/> in solar
+    /// proportions relative to ⁵⁶Fe (<see cref="SolarComposition"/>).
+    /// </summary>
+    public InitialComposition Composition { get; init; } = InitialComposition.Solar;
+
+    /// <summary>
+    /// Use stellar (temperature-dependent) β-decay rates where the nuclear data provides them;
+    /// otherwise terrestrial half-lives.
+    /// </summary>
+    public bool StellarDecayRates { get; init; } = true;
+
+    /// <summary>
+    /// Split captures that populate short-lived isomers (⁸⁴Kr(n,γ)⁸⁵Kr^m) between ground state and isomer;
+    /// otherwise every capture goes to the ground state.
+    /// </summary>
+    public bool IsomericCaptures { get; init; } = true;
+
     /// <summary>Number of time steps (more steps are added automatically when the neutron flux is high).</summary>
     public int TimeSteps { get; init; } = 2000;
 

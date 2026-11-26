@@ -48,7 +48,7 @@ public partial class SProcessViewModel : ObservableObject
             .Select(a => new PlaybackNuclide(
                 a.Nuclide,
                 a.IsStable,
-                (a.IsStable ? "stable" : $"T½ = {PlaybackFormatting.Seconds(a.HalfLifeSeconds)}") + $"\nMACS = {a.CaptureBarns * 1000:0.###} mb"))
+                HalfLifeDetails(a) + $"\nMACS = {a.CaptureBarns * 1000:0.###} mb"))
             .ToList();
 
         string Describe(int k, double f)
@@ -70,6 +70,13 @@ public partial class SProcessViewModel : ObservableObject
             Describe,
             PlaybackFormatting.Years,
             r.History.Count - 1);
+    }
+
+    /// <summary>Laboratory half-life, plus the stellar one when it differs.</summary>
+    internal static string HalfLifeDetails(NuclideAbundance a)
+    {
+        var lab = a.IsStable ? "stable" : $"T½ = {PlaybackFormatting.Seconds(a.HalfLifeSeconds)}";
+        return a.HasStellarHalfLife ? $"{lab}\nT½ in the star = {PlaybackFormatting.Seconds(a.StellarHalfLifeSeconds)}" : lab;
     }
 
     public ObservableCollection<NuclideAbundance> TableRows { get; } = [];
@@ -100,6 +107,21 @@ public partial class SProcessViewModel : ObservableObject
 
     [ObservableProperty]
     private int _maxZ = 42;
+
+    public IReadOnlyList<CompositionOption> CompositionOptions { get; } =
+    [
+        new(InitialComposition.Solar, "Solar mix (Fe–Bi, scaled to ⁵⁶Fe)"),
+        new(InitialComposition.Fe56Seed, "⁵⁶Fe seed only"),
+    ];
+
+    [ObservableProperty]
+    private InitialComposition _composition = InitialComposition.Solar;
+
+    [ObservableProperty]
+    private bool _stellarDecayRates = true;
+
+    [ObservableProperty]
+    private bool _isomericCaptures = true;
 
     [ObservableProperty]
     private bool _showDecayed = true;
@@ -195,6 +217,9 @@ public partial class SProcessViewModel : ObservableObject
             DensityOverride = density,
             DurationYearsOverride = durationMyr * 1e6,
             MaxZ = MaxZ,
+            Composition = Composition,
+            StellarDecayRates = StellarDecayRates,
+            IsomericCaptures = IsomericCaptures,
         };
 
         var errors = parameters.Validate();
@@ -263,6 +288,7 @@ public partial class SProcessViewModel : ObservableObject
         var c = CultureInfo.InvariantCulture;
         var csv = new StringBuilder();
         csv.AppendLine(c, $"# Weak s-process, one-zone He core: M = {r.Parameters.StellarMass} Msun, T = {r.Parameters.TemperatureGK} GK, Z = {r.Parameters.Metallicity}");
+        csv.AppendLine(c, $"# initial heavy nuclei: {r.Parameters.Composition}, stellar decay rates: {(r.Parameters.StellarDecayRates ? "on" : "off")}, isomeric captures: {(r.Parameters.IsomericCaptures ? "on" : "off")}");
         csv.AppendLine(c, $"# tau = {r.NeutronExposure:R} /mb, mean n_n = {r.MeanNeutronDensity:R} cm-3, 22Ne burned = {r.Ne22BurnedFraction:R}");
         csv.AppendLine("Z,A,nuclide,half_life_s,macs_mb,X_initial,X_final,X_decayed,Y_over_Y0Fe56_final,Y_over_Y0Fe56_decayed");
         foreach (var a in r.Abundances)

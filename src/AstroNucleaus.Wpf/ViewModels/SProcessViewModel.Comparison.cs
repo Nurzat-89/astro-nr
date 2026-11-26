@@ -12,6 +12,8 @@ namespace AstroNucleaus.Wpf.ViewModels;
 
 public sealed record ScaleOption(ComparisonScale Scale, string Name);
 
+public sealed record CompositionOption(InitialComposition Composition, string Name);
+
 /// <summary>Comparison of the s-process result with data from other studies.</summary>
 public partial class SProcessViewModel
 {
@@ -187,7 +189,7 @@ public partial class SProcessViewModel
         var model = AbundanceComparison.ModelSeries(modelInput, SelectedScale, normalizeTo);
         var details = modelAbundances.ToDictionary(
             a => a.Nuclide,
-            a => (a.IsStable ? "stable" : $"T½ = {PlaybackFormatting.Seconds(a.HalfLifeSeconds)}") + $"\nMACS = {a.CaptureBarns * 1000:0.###} mb");
+            a => HalfLifeDetails(a) + $"\nMACS = {a.CaptureBarns * 1000:0.###} mb");
         var stableSet = modelAbundances.Where(a => a.IsStable).Select(a => a.Nuclide).ToHashSet();
 
         PlotPoints = result is null

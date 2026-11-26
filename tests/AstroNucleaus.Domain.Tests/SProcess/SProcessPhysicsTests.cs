@@ -146,10 +146,10 @@ public class SProcessPhysicsTests
     {
         var result = new SProcessCalculator(ChainData()).Run(Parameters(0.30));
 
-        var initialFe = result.Abundances.Single(a => a.Nuclide == StellarCoreModel.Fe56).InitialMassFraction / 56;
+        var initialMoles = result.Abundances.Sum(a => a.InitialMassFraction / a.Nuclide.A);
         var finalMoles = result.Abundances.Sum(a => a.FinalMassFraction / a.Nuclide.A);
         var lostMolesUpperBound = result.MassFractionBeyondNetwork / 56;
-        Assert.InRange(finalMoles, initialFe - lostMolesUpperBound - 1e-15, initialFe * (1 + 1e-9));
+        Assert.InRange(finalMoles, initialMoles - lostMolesUpperBound - 1e-15, initialMoles * (1 + 1e-9));
 
         Assert.Equal(25.85, result.Conditions.KTkeV, 0.01); // kT = 8.617e-8 keV/K × 3e8 K
         Assert.True(result.Conditions.DensityFromModel);
@@ -171,6 +171,108 @@ public class SProcessPhysicsTests
         for (var k = 1; k < result.HistoryAbundances.Count; k++)
             Assert.True(result.HistoryAbundances[k][fe] <= result.HistoryAbundances[k - 1][fe] * (1 + 1e-12));
         Assert.True(result.HistoryAbundances[^1][fe] < 0.9);
+    }
+
+    [Fact]
+    public void StellarDecayChannel_InterpolatesInTemperatureAndDensityAndClamps()
+    {
+        var channel = new StellarDecayChannel(
+            new(34, 79), new(35, 79), [1.0, 2.0, 3.0], [1e26, 1e27],
+            [[1e-12, 1e-10, 1e-8], [1e-11, 1e-9, 1e-7]]);
+
+        Assert.Equal(1e-10, channel.Rate(2.0, 1e26), 1e-22);
+        Assert.Equal(1e-9, channel.Rate(2.5, 1e26), 1e-20);           // log-linear in T8
+        Assert.Equal(Math.Sqrt(10) * 1e-10, channel.Rate(2.0, Math.Sqrt(10) * 1e26), 1e-21); // log-linear in n_e
+        Assert.Equal(1e-12, channel.Rate(0.1, 1e20), 1e-24);          // clamped below
+        Assert.Equal(1e-7, channel.Rate(9.0, 1e30), 1e-19);           // clamped above
+
+        var flat = new StellarDecayChannel(new(36, 85), new(37, 85), [1.0, 2.0], [], [[2e-9, 4e-9]]);
+        Assert.Equal(Math.Sqrt(8) * 1e-9, flat.Rate(1.5, 123), 1e-20);
+    }
+
+    [Fact]
+    public void Network_UsesStellarRatesDuringCapturesAndLaboratoryRatesAfterwards()
+    {
+        // ⁷⁸Se → ⁷⁹Se; terrestrially ⁷⁹Se lives 3·10⁵ yr and captures to ⁸⁰Se, in the star it decays in ~2 yr to ⁷⁹Br.
+        var data = Data(
+            macs: new() { [new(34, 78)] = 0.060, [new(34, 79)] = 0.260, [new(34, 80)] = 0.040, [new(35, 79)] = 0.600 },
+            decays: new() { [new(34, 79)] = new RadioactiveDecay(3.27e5 * 3.156e7, [RadioactiveDecay.BranchFromRtyp(1, 1.0)]) });
+        var stellar = new Dictionary<Nuclide, IReadOnlyList<(Nuclide, double)>> { [new(34, 79)] = [(new Nuclide(35, 79), 1.27e-8)] };
+        var lab = new CaptureNetwork(data, [new Nuclide(34, 78)], 42, 30);
+        var hot = new CaptureNetwork(data, [new Nuclide(34, 78)], 42, 30, stellar);
+
+        double Bromine(CaptureNetwork network)
+        {
+            var y = new double[network.Count];
+            y[network.IndexOf(new(34, 78))] = 1.0;
+            for (var i = 0; i < 1000; i++)
+                network.Step(y, 3e14, 3e5); // 1000 × 3·10⁵ s ≈ 10 yr, several stellar ⁷⁹Se half-lives
+            return y[network.IndexOf(new(35, 79))];
+        }
+
+        Assert.True(Bromine(hot) > 100 * Bromine(lab));
+        var se79 = hot.IndexOf(new(34, 79));
+        Assert.Equal(Math.Log(2) / 1.27e-8, hot.EffectiveHalfLife(se79), 1e-3);
+        Assert.Equal(3.27e5 * 3.156e7, hot.HalfLife(se79), 1e-3);
+
+        // After the run the laboratory half-life (> 10⁵ yr) applies: ⁷⁹Se is not decayed with a 1-yr cutoff.
+        var after = new double[hot.Count];
+        after[se79] = 1.0;
+        hot.DecayShortLived(after, 3.156e7);
+        Assert.Equal(1.0, after[se79]);
+    }
+
+    [Fact]
+    public void IsomericCapture_SplitsBetweenGroundStateAndIsomerDaughters()
+    {
+        // ⁸⁴Kr(n,γ): 58.6 % to ⁸⁵Kr^m, which decays 78.6 % β⁻ to ⁸⁵Rb and 21.4 % IT to ⁸⁵Kr.
+        var isomer = new RadioactiveDecay(16128, [RadioactiveDecay.BranchFromRtyp(1, 0.786), RadioactiveDecay.BranchFromRtyp(3, 0.214)]);
+        var products = new IsomericCapture(new(36, 84), 0.586, isomer, "test").Products().ToDictionary(p => p.Product, p => p.Fraction);
+
+        Assert.Equal(2, products.Count);
+        Assert.Equal(0.586 * 0.786, products[new(37, 85)], 12);
+        Assert.Equal(1 - 0.586 + 0.586 * 0.214, products[new(36, 85)], 12);
+    }
+
+    [Fact]
+    public void Network_SplitsCapturesThroughAnIsomerAndConservesParticles()
+    {
+        var data = Data(
+            macs: new() { [new(36, 84)] = 0.033, [new(36, 85)] = 0.055, [new(37, 85)] = 0.240 },
+            decays: new() { [new(36, 85)] = new RadioactiveDecay(10.7 * 3.156e7, [RadioactiveDecay.BranchFromRtyp(1, 1.0)]) });
+        var products = new Dictionary<Nuclide, IReadOnlyList<(Nuclide, double)>>
+        {
+            [new(36, 84)] = [(new Nuclide(36, 85), 0.54), (new Nuclide(37, 85), 0.46)],
+        };
+        var network = new CaptureNetwork(data, [new Nuclide(36, 84)], 42, 30, captureProducts: products);
+        var y = new double[network.Count];
+        y[network.IndexOf(new(36, 84))] = 1.0;
+
+        var lost = 0.0;
+        for (var i = 0; i < 10; i++)
+            lost += network.Step(y, 1e15, 1e3).LostMoles; // short: almost no ⁸⁵Kr decay or second captures
+
+        var kr85 = y[network.IndexOf(new(36, 85))];
+        var rb85 = y[network.IndexOf(new(37, 85))];
+        Assert.Equal(0.46 / 0.54, rb85 / kr85, 2);
+        Assert.Equal(1.0, y.Sum() + lost, 9);
+        Assert.Throws<ArgumentException>(() => new CaptureNetwork(data, [new Nuclide(36, 84)], 42, 30,
+            captureProducts: new Dictionary<Nuclide, IReadOnlyList<(Nuclide, double)>> { [new(36, 84)] = [(new Nuclide(37, 86), 1.0)] }));
+    }
+
+    [Fact]
+    public void Calculator_SolarCompositionStartsWithHeavyIsotopesInSolarRatios()
+    {
+        var calculator = new SProcessCalculator(ChainData());
+
+        var solar = calculator.Run(Parameters(0.30));
+        var seedOnly = calculator.Run(Parameters(0.30) with { Composition = InitialComposition.Fe56Seed });
+
+        double Initial(SProcessResult r, Nuclide n) => r.Abundances.Single(a => a.Nuclide == n).InitialMassFraction;
+        var fe56 = Initial(solar, StellarCoreModel.Fe56);
+        Assert.Equal(fe56, Initial(seedOnly, StellarCoreModel.Fe56), 15);
+        Assert.Equal(2.27572E-5 / SolarComposition.Fe56, Initial(solar, new(28, 60)) / fe56, 6);
+        Assert.Equal(0.0, Initial(seedOnly, new(28, 60)));
     }
 
     [Fact]
