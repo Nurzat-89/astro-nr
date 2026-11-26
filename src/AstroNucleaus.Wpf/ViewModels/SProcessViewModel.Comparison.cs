@@ -47,6 +47,10 @@ public partial class SProcessViewModel
     [ObservableProperty]
     private IReadOnlyList<ReferenceSeries>? _plotReferences;
 
+    /// <summary>Show this calculation on the Abundances plot (references can be shown alone).</summary>
+    [ObservableProperty]
+    private bool _showModel = true;
+
     [ObservableProperty]
     private string _plotYAxisTitle = "Y / Y₀(⁵⁶Fe)";
 

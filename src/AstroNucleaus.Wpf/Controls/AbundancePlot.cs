@@ -35,6 +35,10 @@ public sealed class AbundancePlot : FrameworkElement
         nameof(References), typeof(IReadOnlyList<ReferenceSeries>), typeof(AbundancePlot),
         new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender));
 
+    public static readonly DependencyProperty ShowPointsProperty = DependencyProperty.Register(
+        nameof(ShowPoints), typeof(bool), typeof(AbundancePlot),
+        new FrameworkPropertyMetadata(true, FrameworkPropertyMetadataOptions.AffectsRender));
+
     public static readonly DependencyProperty YAxisTitleProperty = DependencyProperty.Register(
         nameof(YAxisTitle), typeof(string), typeof(AbundancePlot),
         new FrameworkPropertyMetadata("Y / Y₀(⁵⁶Fe)", FrameworkPropertyMetadataOptions.AffectsRender));
@@ -79,6 +83,16 @@ public sealed class AbundancePlot : FrameworkElement
         set => SetValue(PointsProperty, value);
     }
 
+    /// <summary>
+    /// Draw the calculation (<see cref="Points"/>). When false, only reference data is drawn, but the hover readout
+    /// of reference points still compares with the calculation.
+    /// </summary>
+    public bool ShowPoints
+    {
+        get => (bool)GetValue(ShowPointsProperty);
+        set => SetValue(ShowPointsProperty, value);
+    }
+
     public IReadOnlyList<ReferenceSeries>? References
     {
         get => (IReadOnlyList<ReferenceSeries>?)GetValue(ReferencesProperty);
@@ -121,7 +135,8 @@ public sealed class AbundancePlot : FrameworkElement
         if (plot.Width < 60 || plot.Height < 60)
             return;
 
-        var main = (Points ?? []).Where(p => p.Value > 0 && double.IsFinite(p.Value)).ToList();
+        var model = (Points ?? []).Where(p => p.Value > 0 && double.IsFinite(p.Value)).ToList();
+        var main = ShowPoints ? model : [];
         var references = (References ?? []).Where(r => r.Points.Count > 0).ToList();
         var allValues = main.Select(p => p.Value)
             .Concat(references.SelectMany(r => r.Points.Select(p => p.Value)))
@@ -130,7 +145,11 @@ public sealed class AbundancePlot : FrameworkElement
 
         if (allValues.Count == 0)
         {
-            var message = Text(Points is null ? "Run a calculation to see the abundances" : "No abundances to show on this scale", 14, TextBrush, LabelFont);
+            var message = Text(
+                Points is null ? "Run a calculation to see the abundances"
+                : !ShowPoints && model.Count > 0 ? "This work is hidden and no reference data is shown"
+                : "No abundances to show on this scale",
+                14, TextBrush, LabelFont);
             dc.DrawText(message, new Point((bounds.Width - message.Width) / 2, (bounds.Height - message.Height) / 2));
             return;
         }
@@ -152,7 +171,7 @@ public sealed class AbundancePlot : FrameworkElement
         DrawAxes(dc, plot, minA, maxA, bottom, top);
 
         dc.PushClip(new RectangleGeometry(plot));
-        var modelByNuclide = main.GroupBy(p => p.Nuclide).ToDictionary(g => g.Key, g => g.First().Value);
+        var modelByNuclide = model.GroupBy(p => p.Nuclide).ToDictionary(g => g.Key, g => g.First().Value);
 
         // The calculation, per element.
         foreach (var element in main.Where(p => Visible(p.Value)).GroupBy(p => p.Nuclide.Z).OrderBy(g => g.Key))
@@ -191,8 +210,8 @@ public sealed class AbundancePlot : FrameworkElement
             {
                 var position = new Point(MapX(nuclide.A), MapY(value));
                 DrawMarker(dc, series.Shape, position, 5.5, pen);
-                var comparison = modelByNuclide.TryGetValue(nuclide, out var model)
-                    ? $"\nthis work = {model:0.###E+00}\nthis work / reference = {model / value:0.###} ({Math.Log10(model / value):+0.00;-0.00} dex)"
+                var comparison = modelByNuclide.TryGetValue(nuclide, out var ours)
+                    ? $"\nthis work = {ours:0.###E+00}\nthis work / reference = {ours / value:0.###} ({Math.Log10(ours / value):+0.00;-0.00} dex)"
                     : "\nnot in this calculation";
                 _hitPoints.Add((position, $"{nuclide} — {series.Name}\nreference = {value:0.###E+00}{comparison}"));
             }
@@ -249,7 +268,9 @@ public sealed class AbundancePlot : FrameworkElement
 
     private void DrawLegend(DrawingContext dc, Rect plot, IReadOnlyList<ReferenceSeries> references)
     {
-        var rows = new List<(FormattedText Text, ReferenceSeries? Series)> { (Text("This work (by element)", 12, TitleBrush, LabelFont), null) };
+        var rows = new List<(FormattedText Text, ReferenceSeries? Series)>();
+        if (ShowPoints)
+            rows.Add((Text("This work (by element)", 12, TitleBrush, LabelFont), null));
         rows.AddRange(references.Select(r => (Text(r.Name, 12, TitleBrush, LabelFont), (ReferenceSeries?)r)));
         var width = rows.Max(r => r.Text.Width) + 34;
         var height = rows.Count * 20 + 8;

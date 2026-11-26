@@ -206,7 +206,14 @@
                                     </StackPanel>
                                     <Button Style="{StaticResource SecondaryButton}" Tag="&#xE710;" Content="Add reference data…" Height="32" Margin="16,0,0,0"
                                             Command="{Binding AddReferenceCommand}" />
-                                    <ItemsControl ItemsSource="{Binding References}" Margin="10,0,0,0" VerticalAlignment="Center">
+                                    <CheckBox IsChecked="{Binding ShowModel}" Margin="18,0,0,0" VerticalAlignment="Center"
+                                              ToolTip="Show this calculation on the plot">
+                                        <TextBlock>
+                                            <Run Text="●" Foreground="#1E6FE8" />
+                                            <Run Text="This work" />
+                                        </TextBlock>
+                                    </CheckBox>
+                                    <ItemsControl ItemsSource="{Binding References}" Margin="0,0,0,0" VerticalAlignment="Center">
                                         <ItemsControl.ItemsPanel>
                                             <ItemsPanelTemplate>
                                                 <WrapPanel />
@@ -228,7 +235,7 @@
                                 <TextBlock DockPanel.Dock="Bottom" Text="{Binding ConditionsText}" Style="{StaticResource Hint}" Margin="0,8,0,0" />
                                 <TextBlock DockPanel.Dock="Bottom" Text="{Binding PlotNotes}" Foreground="{StaticResource WarningBrush}" FontSize="12"
                                            TextWrapping="Wrap" Visibility="{Binding PlotNotes, Converter={StaticResource Visibility}}" />
-                                <controls:AbundancePlot Points="{Binding PlotPoints}" References="{Binding PlotReferences}"
+                                <controls:AbundancePlot Points="{Binding PlotPoints}" References="{Binding PlotReferences}" ShowPoints="{Binding ShowModel}"
                                                         YAxisTitle="{Binding PlotYAxisTitle}" />
                             </DockPanel>
                         </Border>
