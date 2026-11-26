@@ -182,10 +182,165 @@
                                     </StackPanel>
                                     <TextBlock Style="{StaticResource CardTitle}" Text="Abundance distribution" VerticalAlignment="Center" />
                                 </DockPanel>
+
+                                <!-- Scale and reference data -->
+                                <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,8" VerticalAlignment="Center">
+                                    <TextBlock Text="Scale" VerticalAlignment="Center" Margin="0,0,6,0" Foreground="{StaticResource TextSecondaryBrush}" />
+                                    <ComboBox ItemsSource="{Binding ScaleOptions}" SelectedValuePath="Scale" SelectedValue="{Binding SelectedScale}"
+                                              DisplayMemberPath="Name" Width="200" />
+                                    <StackPanel Orientation="Horizontal" Margin="8,0,0,0"
+                                                Visibility="{Binding IsNormalized, Converter={StaticResource Visibility}}">
+                                        <TextBlock Text="to" VerticalAlignment="Center" Margin="0,0,6,0" Foreground="{StaticResource TextSecondaryBrush}" />
+                                        <ComboBox ItemsSource="{Binding NormalizationOptions}" SelectedItem="{Binding NormalizeTo}" Width="100" />
+                                    </StackPanel>
+                                    <Button Style="{StaticResource SecondaryButton}" Tag="&#xE710;" Content="Add reference data…" Height="32" Margin="16,0,0,0"
+                                            Command="{Binding AddReferenceCommand}" />
+                                    <ItemsControl ItemsSource="{Binding References}" Margin="10,0,0,0" VerticalAlignment="Center">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <WrapPanel />
+                                            </ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <CheckBox IsChecked="{Binding IsVisible}" Margin="8,0,0,0" VerticalAlignment="Center">
+                                                    <TextBlock>
+                                                        <Run Text="{Binding ShapeGlyph, Mode=OneWay}" Foreground="{Binding Brush}" />
+                                                        <Run Text="{Binding Name, Mode=OneWay}" />
+                                                    </TextBlock>
+                                                </CheckBox>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </WrapPanel>
+
                                 <TextBlock DockPanel.Dock="Bottom" Text="{Binding ConditionsText}" Style="{StaticResource Hint}" Margin="0,8,0,0" />
-                                <controls:AbundancePlot Abundances="{Binding Abundances}" ShowDecayed="{Binding ShowDecayed}" />
+                                <TextBlock DockPanel.Dock="Bottom" Text="{Binding PlotNotes}" Foreground="{StaticResource WarningBrush}" FontSize="12"
+                                           TextWrapping="Wrap" Visibility="{Binding PlotNotes, Converter={StaticResource Visibility}}" />
+                                <controls:AbundancePlot Points="{Binding PlotPoints}" References="{Binding PlotReferences}"
+                                                        YAxisTitle="{Binding PlotYAxisTitle}" />
                             </DockPanel>
                         </Border>
+                    </TabItem>
+
+                    <TabItem Header="Compare" Tag="&#xE9F9;">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="2*" MinWidth="280" MaxWidth="420" />
+                                <ColumnDefinition Width="12" />
+                                <ColumnDefinition Width="3*" />
+                            </Grid.ColumnDefinitions>
+
+                            <!-- Datasets from other studies -->
+                            <Border Style="{StaticResource Card}" Padding="14,12">
+                                <DockPanel>
+                                    <TextBlock DockPanel.Dock="Top" Style="{StaticResource CardTitle}" Text="Reference data" Margin="0,0,0,8" />
+                                    <StackPanel DockPanel.Dock="Bottom" Margin="0,10,0,0">
+                                        <StackPanel Orientation="Horizontal">
+                                            <Button Style="{StaticResource PrimaryButton}" Tag="&#xE710;" Content="Add…" Command="{Binding AddReferenceCommand}" />
+                                            <Button Style="{StaticResource SecondaryButton}" Tag="&#xE74D;" Content="Remove" Margin="8,0,0,0"
+                                                    Command="{Binding RemoveReferenceCommand}" />
+                                        </StackPanel>
+                                        <TextBlock Style="{StaticResource Hint}" FontFamily="{StaticResource MonoFont}" Margin="0,10,0,0"
+                                                   Text="# name: Pignatari 2010, 25 Msun&#10;# quantity: mass fraction&#10;# source: ApJ 710, 1557&#10;32, 70, 1.2e-7     (Z, A, value)&#10;Ge-70  1.2e-7      (or 70Ge, ge70)" />
+                                        <TextBlock Style="{StaticResource Hint}"
+                                                   Text="quantity: “Y/Y0(Fe56)”, “mass fraction” or “number”. Any unit can be compared after normalising to one isotope." />
+                                    </StackPanel>
+                                    <ListBox ItemsSource="{Binding References}" SelectedItem="{Binding SelectedReference}" BorderThickness="0"
+                                             Background="Transparent" HorizontalContentAlignment="Stretch"
+                                             ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                                        <ListBox.ItemTemplate>
+                                            <DataTemplate>
+                                                <Grid Margin="0,4">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="Auto" />
+                                                        <ColumnDefinition Width="*" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <CheckBox IsChecked="{Binding IsVisible}" VerticalAlignment="Top" Margin="0,6,4,0"
+                                                              ToolTip="Show on the Abundances plot" />
+                                                    <StackPanel Grid.Column="1">
+                                                        <DockPanel>
+                                                            <TextBlock DockPanel.Dock="Left" Text="{Binding ShapeGlyph}" Foreground="{Binding Brush}"
+                                                                       FontSize="16" VerticalAlignment="Center" Margin="0,0,6,0" />
+                                                            <TextBox Text="{Binding Name, UpdateSourceTrigger=LostFocus}" />
+                                                        </DockPanel>
+                                                        <ComboBox ItemsSource="{Binding DataContext.QuantityOptions, RelativeSource={RelativeSource AncestorType=ListBox}}"
+                                                                  SelectedValuePath="Quantity" SelectedValue="{Binding Quantity}" DisplayMemberPath="Name"
+                                                                  Margin="22,4,0,0" />
+                                                        <TextBlock Text="{Binding Info}" Style="{StaticResource Hint}" Margin="22,2,0,0" />
+                                                    </StackPanel>
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ListBox.ItemTemplate>
+                                    </ListBox>
+                                </DockPanel>
+                            </Border>
+
+                            <!-- Comparison with the selected dataset -->
+                            <Grid Grid.Column="2">
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="*" />
+                                </Grid.RowDefinitions>
+
+                                <Border Style="{StaticResource Card}" Padding="14,10">
+                                    <WrapPanel>
+                                        <TextBlock Text="Scale" VerticalAlignment="Center" Margin="0,0,6,0" Foreground="{StaticResource TextSecondaryBrush}" />
+                                        <ComboBox ItemsSource="{Binding ScaleOptions}" SelectedValuePath="Scale" SelectedValue="{Binding SelectedScale}"
+                                                  DisplayMemberPath="Name" Width="200" />
+                                        <StackPanel Orientation="Horizontal" Margin="8,0,0,0"
+                                                    Visibility="{Binding IsNormalized, Converter={StaticResource Visibility}}">
+                                            <TextBlock Text="to" VerticalAlignment="Center" Margin="0,0,6,0" Foreground="{StaticResource TextSecondaryBrush}" />
+                                            <ComboBox ItemsSource="{Binding NormalizationOptions}" SelectedItem="{Binding NormalizeTo}" Width="100" />
+                                        </StackPanel>
+                                        <CheckBox Content="After decay" IsChecked="{Binding ShowDecayed}" Margin="16,0,0,0" VerticalAlignment="Center" />
+                                    </WrapPanel>
+                                </Border>
+
+                                <UniformGrid Grid.Row="1" Rows="1" Columns="4" Margin="0,10,0,0">
+                                    <Border Style="{StaticResource Card}" Padding="14,10" Margin="0,0,8,0">
+                                        <StackPanel>
+                                            <TextBlock Style="{StaticResource StatLabel}" Text="Isotopes compared" />
+                                            <TextBlock Style="{StaticResource StatValue}" Text="{Binding MatchedText}" />
+                                        </StackPanel>
+                                    </Border>
+                                    <Border Style="{StaticResource Card}" Padding="14,10" Margin="0,0,8,0">
+                                        <StackPanel>
+                                            <TextBlock Style="{StaticResource StatLabel}" Text="Mean |Δ|" />
+                                            <TextBlock Style="{StaticResource StatValue}" Text="{Binding MeanDexText}" />
+                                        </StackPanel>
+                                    </Border>
+                                    <Border Style="{StaticResource Card}" Padding="14,10" Margin="0,0,8,0">
+                                        <StackPanel>
+                                            <TextBlock Style="{StaticResource StatLabel}" Text="RMS Δ" />
+                                            <TextBlock Style="{StaticResource StatValue}" Text="{Binding RmsDexText}" />
+                                        </StackPanel>
+                                    </Border>
+                                    <Border Style="{StaticResource Card}" Padding="14,10">
+                                        <StackPanel>
+                                            <TextBlock Style="{StaticResource StatLabel}" Text="Largest deviation" />
+                                            <TextBlock Style="{StaticResource StatValue}" Text="{Binding LargestText}" FontSize="16" />
+                                        </StackPanel>
+                                    </Border>
+                                </UniformGrid>
+
+                                <Border Grid.Row="2" Style="{StaticResource Card}" Padding="6" Margin="0,10,0,0">
+                                    <DockPanel>
+                                        <TextBlock DockPanel.Dock="Top" Text="{Binding ComparisonMessage}" Style="{StaticResource Hint}" Margin="8,4,8,6" />
+                                        <DataGrid Style="{StaticResource TableGrid}" ItemsSource="{Binding ComparisonRows}">
+                                            <DataGrid.Columns>
+                                                <DataGridTextColumn Header="Nuclide" Binding="{Binding Nuclide}" Width="90" />
+                                                <DataGridTextColumn Header="This work" Binding="{Binding Model, StringFormat=0.###E+00}" Width="120" />
+                                                <DataGridTextColumn Header="Reference" Binding="{Binding Reference, StringFormat=0.###E+00}" Width="120" />
+                                                <DataGridTextColumn Header="This work / ref" Binding="{Binding Ratio, StringFormat=0.###}" Width="130" />
+                                                <DataGridTextColumn Header="Δ (dex)" Binding="{Binding Dex, StringFormat=+0.00;-0.00;0.00}" Width="*" />
+                                            </DataGrid.Columns>
+                                        </DataGrid>
+                                    </DockPanel>
+                                </Border>
+                            </Grid>
+                        </Grid>
                     </TabItem>
 
                     <TabItem Header="Path" Tag="&#xE81E;">

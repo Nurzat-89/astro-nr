@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Text;
+using AstroNucleaus.Application.Comparison;
 using AstroNucleaus.Application.SProcess;
 using AstroNucleaus.Domain.SProcess;
 using AstroNucleaus.Wpf.Services;
@@ -22,10 +23,12 @@ public partial class SProcessViewModel : ObservableObject
     private readonly IFileDialogService _fileDialogs;
     private CancellationTokenSource? _cts;
 
-    public SProcessViewModel(SProcessService service, IFileDialogService fileDialogs)
+    public SProcessViewModel(SProcessService service, IFileDialogService fileDialogs, IReferenceDataStore references)
     {
         _service = service;
         _fileDialogs = fileDialogs;
+        _referenceStore = references;
+        _ = LoadReferencesAsync();
     }
 
     public IReadOnlyList<int> MaxZOptions { get; } = [36, 38, 40, 42, 46, 50];
@@ -33,7 +36,11 @@ public partial class SProcessViewModel : ObservableObject
     /// <summary>Animated chart of nuclides for the Path tab.</summary>
     public NuclidePlaybackViewModel Playback { get; } = new();
 
-    partial void OnResultChanged(SProcessResult? value) => Playback.Load(value is null ? null : ToPlayback(value));
+    partial void OnResultChanged(SProcessResult? value)
+    {
+        Playback.Load(value is null ? null : ToPlayback(value));
+        RefreshComparison();
+    }
 
     private static PlaybackData ToPlayback(SProcessResult r)
     {

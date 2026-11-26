@@ -37,6 +37,7 @@ public static class DependencyInjection
         services.AddHttpClient<IEndfFileDownloader, HttpEndfFileDownloader>(ConfigureEndfClient);
         services.AddHttpClient<ISProcessDataSource, NndcSProcessDataSource>(ConfigureEndfClient);
         services.AddHttpClient<IRProcessDataSource, LocalRProcessDataSource>(ConfigureEndfClient);
+        services.AddSingleton<Application.Comparison.IReferenceDataStore, Comparison.JsonReferenceDataStore>();
 
         // Sources in order of preference: NNDC first, the IAEA server refuses non-browser clients.
         services.AddTransient<IEndfLibraryCatalog>(sp => sp.GetRequiredService<NndcEndfLibraryCatalog>());
