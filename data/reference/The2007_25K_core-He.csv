@@ -1,0 +1,28 @@
+# name: The+ 2007, 25 Msun (25K), end of core He
+# quantity: mass fraction
+# source: The, El Eid & Meyer 2007, ApJ 655, 1058 (arXiv:astro-ph/0609788), model 25K, as tabulated by Frischknecht et al. 2016 (arXiv:1511.05730), Table 5.
+# url: https://doi.org/10.1086/509753
+# X = (X/X_ini from the table) x Xsun, Xsun = Grevesse & Noels 1993 at Z = 0.02 (NuGrid iniab2.0E-02GN93).
+# Initial composition Anders & Grevesse 1989 (Z ~ 0.02).
+isotope, X
+Cu-63, 4.013E-05
+Cu-65, 3.884E-05
+Zn-64, 3.471E-05
+Zn-66, 3.987E-05
+Zn-67, 8.274E-06
+Zn-68, 3.386E-05
+Zn-70, 6.307E-09
+Ge-70, 5.776E-06
+Ge-72, 5.197E-06
+Ge-73, 9.167E-07
+Ge-74, 3.461E-06
+As-75, 3.918E-07
+Se-76, 1.014E-06
+Se-80, 9.394E-08
+Kr-80, 4.712E-07
+Kr-82, 1.028E-06
+Kr-86, 5.315E-08
+Rb-87, 6.582E-09
+Sr-86, 3.548E-07
+Sr-87, 2.239E-07
+Sr-88, 7.466E-07

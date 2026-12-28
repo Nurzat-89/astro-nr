@@ -23,6 +23,7 @@ internal static partial class ReferenceDataParser
     {
         var name = defaultName;
         var quantity = AbundanceQuantity.NumberAbundance;
+        string? url = null;
         var values = new Dictionary<Nuclide, double>();
 
         while (reader.ReadLine() is { } line)
@@ -42,6 +43,7 @@ internal static partial class ReferenceDataParser
                         case "name" when value.Length > 0: name = value; break;
                         case "source" when value.Length > 0: source = value; break;
                         case "quantity": quantity = ParseQuantity(value) ?? quantity; break;
+                        case "url" or "link" or "doi" when value.Length > 0: url = ReferenceLinks.Normalize(value) ?? url; break;
                     }
                 }
 
@@ -60,7 +62,10 @@ internal static partial class ReferenceDataParser
             name,
             source,
             quantity,
-            values.OrderBy(p => p.Key).Select(p => new ReferencePoint(p.Key, p.Value)).ToList());
+            values.OrderBy(p => p.Key).Select(p => new ReferencePoint(p.Key, p.Value)).ToList())
+        {
+            Url = url,
+        };
     }
 
     internal static AbundanceQuantity? ParseQuantity(string text)
@@ -132,7 +137,7 @@ internal static partial class ReferenceDataParser
         double.TryParse(token.Replace('D', 'E').Replace('d', 'e'), NumberStyles.Float, CultureInfo.InvariantCulture, out value)
         && double.IsFinite(value);
 
-    [GeneratedRegex(@"^#\s*(?<key>name|quantity|source)\s*[:=]\s*(?<value>.*)$", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"^#\s*(?<key>name|quantity|source|url|link|doi)\s*[:=]\s*(?<value>.*)$", RegexOptions.IgnoreCase)]
     private static partial Regex MetaRegex();
 
     [GeneratedRegex(@"^(?:(?<s1>[A-Za-z]{1,2})-?(?<a1>\d{1,3})|(?<a2>\d{1,3})-?(?<s2>[A-Za-z]{1,2}))$")]

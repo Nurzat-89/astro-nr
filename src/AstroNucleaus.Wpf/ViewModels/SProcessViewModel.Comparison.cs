@@ -14,6 +14,8 @@ public sealed record ScaleOption(ComparisonScale Scale, string Name);
 
 public sealed record CompositionOption(InitialComposition Composition, string Name);
 
+public sealed record MacsOption(MacsLibrary Library, string Name);
+
 /// <summary>Comparison of the s-process result with data from other studies.</summary>
 public partial class SProcessViewModel
 {
@@ -50,6 +52,16 @@ public partial class SProcessViewModel
     /// <summary>Show this calculation on the Abundances plot (references can be shown alone).</summary>
     [ObservableProperty]
     private bool _showModel = true;
+
+    /// <summary>Connect isotopes of the same element on the Abundances plot.</summary>
+    [ObservableProperty]
+    private bool _showLines = true;
+
+    /// <summary>Abundances plot: one point per element (sum over isotopes) against Z.</summary>
+    [ObservableProperty]
+    private bool _plotByElement;
+
+    partial void OnPlotByElementChanged(bool value) => RefreshComparison();
 
     [ObservableProperty]
     private string _plotYAxisTitle = "Y / Y₀(⁵⁶Fe)";
@@ -139,6 +151,7 @@ public partial class SProcessViewModel
         await _referenceStore.RemoveAsync(vm.Id);
         vm.PropertyChanged -= OnReferencePropertyChanged;
         References.Remove(vm);
+        OnPropertyChanged(nameof(AllReferencesVisible));
         if (SelectedReference == vm)
             SelectedReference = References.FirstOrDefault();
         RefreshComparison();
@@ -149,13 +162,49 @@ public partial class SProcessViewModel
         var vm = new ReferenceDatasetViewModel(dataset, References.Count, d => _referenceStore.UpdateAsync(d));
         vm.PropertyChanged += OnReferencePropertyChanged;
         References.Add(vm);
+        OnPropertyChanged(nameof(AllReferencesVisible));
         return vm;
+    }
+
+    private bool _changingAllVisibility;
+
+    /// <summary>
+    /// Shows or hides all reference datasets on the plot: true when all are shown, false when none, null when some.
+    /// </summary>
+    public bool? AllReferencesVisible
+    {
+        get => References.Count == 0 || References.All(r => !r.IsVisible) ? false
+            : References.All(r => r.IsVisible) ? true
+            : null;
+        set
+        {
+            if (value is not { } visible)
+                return;
+
+            _changingAllVisibility = true;
+            try
+            {
+                foreach (var reference in References)
+                    reference.IsVisible = visible;
+            }
+            finally
+            {
+                _changingAllVisibility = false;
+            }
+
+            OnPropertyChanged();
+            RefreshComparison();
+        }
     }
 
     private void OnReferencePropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName is nameof(ReferenceDatasetViewModel.IsVisible) or nameof(ReferenceDatasetViewModel.Quantity)
-            or nameof(ReferenceDatasetViewModel.Name))
+        if (e.PropertyName == nameof(ReferenceDatasetViewModel.IsVisible) && !_changingAllVisibility)
+            OnPropertyChanged(nameof(AllReferencesVisible));
+
+        if (!_changingAllVisibility
+            && e.PropertyName is nameof(ReferenceDatasetViewModel.IsVisible) or nameof(ReferenceDatasetViewModel.Quantity)
+                or nameof(ReferenceDatasetViewModel.Name))
         {
             RefreshComparison();
         }
@@ -196,9 +245,22 @@ public partial class SProcessViewModel
             a => HalfLifeDetails(a) + $"\nMACS = {a.CaptureBarns * 1000:0.###} mb");
         var stableSet = modelAbundances.Where(a => a.IsStable).Select(a => a.Nuclide).ToHashSet();
 
-        PlotPoints = result is null
-            ? null
-            : model.Select(m => new AbundancePoint(m.Nuclide, m.Value, stableSet.Contains(m.Nuclide), details.GetValueOrDefault(m.Nuclide, string.Empty))).ToList();
+        if (result is null)
+        {
+            PlotPoints = null;
+        }
+        else if (PlotByElement)
+        {
+            // One point per element (key: Z with A = 0): the sum over its isotopes on the chosen scale.
+            var isotopes = model.GroupBy(m => m.Nuclide.Z).ToDictionary(g => g.Key, g => g.Count(m => m.Value > 0));
+            PlotPoints = ElementAbundance.Sum(model, requireComplete: false)
+                .Select(e => new AbundancePoint(new Nuclide(e.Z, 0), e.Value, true, $"sum over {isotopes[e.Z]} isotopes"))
+                .ToList();
+        }
+        else
+        {
+            PlotPoints = model.Select(m => new AbundancePoint(m.Nuclide, m.Value, stableSet.Contains(m.Nuclide), details.GetValueOrDefault(m.Nuclide, string.Empty))).ToList();
+        }
         PlotYAxisTitle = SelectedScale switch
         {
             ComparisonScale.MassFraction => decayed ? "Mass fraction X, decayed" : "Mass fraction X, end of He burning",
@@ -209,14 +271,40 @@ public partial class SProcessViewModel
         // Reference series on the same scale.
         var series = new List<ReferenceSeries>();
         var notes = new List<string>();
+        var hidden = new List<(string Name, string Reason)>();
         foreach (var reference in References.Where(r => r.IsVisible))
         {
             var dataset = reference.Dataset with { Name = reference.Name, Quantity = reference.Quantity };
             var (points, incompatible) = AbundanceComparison.ReferenceSeries(dataset, SelectedScale, normalizeTo);
             if (incompatible is not null)
-                notes.Add(incompatible);
+            {
+                hidden.Add((reference.Name, incompatible));
+            }
+            else if (PlotByElement)
+            {
+                // Only elements whose main isotopes are all listed; a partial sum would be too small.
+                var elements = ElementAbundance.Sum(points, requireComplete: true);
+                var skipped = points.Select(p => p.Nuclide.Z).Distinct().Count() - elements.Count;
+                if (skipped > 0)
+                    notes.Add($"{reference.Name}: {skipped} element(s) not shown — not all their isotopes are given.");
+                series.Add(new ReferenceSeries(reference.Name, reference.Color, reference.Shape,
+                    elements.Select(e => (new Nuclide(e.Z, 0), e.Value)).ToList()));
+            }
             else
+            {
                 series.Add(new ReferenceSeries(reference.Name, reference.Color, reference.Shape, points));
+            }
+        }
+
+        // One line when several datasets cannot be shown on this scale, instead of one sentence each.
+        if (hidden.Count > 2)
+        {
+            notes.Insert(0, $"{hidden.Count} reference datasets are not shown: they are not given in this unit. " +
+                            "Switch the scale to “Mass fraction X” or “Normalised to an isotope” to show them.");
+        }
+        else
+        {
+            notes.InsertRange(0, hidden.Select(h => h.Reason));
         }
 
         PlotReferences = series;

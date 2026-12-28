@@ -54,6 +54,18 @@ public sealed class ReferenceDataTests : IDisposable
         Assert.Equal(expected, ReferenceDataParser.ParseQuantity(text));
     }
 
+    [Theory]
+    [InlineData("# url: https://doi.org/10.1086/509753", "https://doi.org/10.1086/509753")]
+    [InlineData("# doi: 10.1086/509753", "https://doi.org/10.1086/509753")]
+    [InlineData("# link = arXiv:astro-ph/0609788", "https://arxiv.org/abs/astro-ph/0609788")]
+    [InlineData("# url: file:///C:/x.exe", null)]
+    public void Parser_ReadsTheLinkOfThePaper(string line, string? expected)
+    {
+        var dataset = ReferenceDataParser.Parse(new StringReader(line + "\nFe-56 1"), "x", "x");
+
+        Assert.Equal(expected, dataset.Url);
+    }
+
     [Fact]
     public void Parser_RejectsFilesWithoutData()
     {
@@ -72,11 +84,12 @@ public sealed class ReferenceDataTests : IDisposable
         Assert.Equal("paper", imported.Name);
         Assert.Equal(AbundanceQuantity.NumberAbundance, imported.Quantity);
 
-        await store.UpdateAsync(imported with { Name = "Renamed", Quantity = AbundanceQuantity.RelativeToFe56 });
+        await store.UpdateAsync(imported with { Name = "Renamed", Quantity = AbundanceQuantity.RelativeToFe56, Url = "https://doi.org/10.1086/509753" });
 
         var reloaded = await new JsonReferenceDataStore(options).LoadAllAsync();
         var dataset = Assert.Single(reloaded);
         Assert.Equal("Renamed", dataset.Name);
+        Assert.Equal("https://doi.org/10.1086/509753", dataset.Url);
         Assert.Equal(AbundanceQuantity.RelativeToFe56, dataset.Quantity);
         Assert.Equal(2, dataset.Points.Count);
 

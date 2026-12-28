@@ -28,6 +28,12 @@ public sealed class EndfOptions
     public Uri MacsArchiveAddress { get; set; } = new("https://www.nndc.bnl.gov/astro/ENDFB71-EAF2010.zip");
 
     /// <summary>
+    /// KADoNiS table of all recommended MACS at kT = 5–100 keV (Karlsruhe Astrophysical Database of Nucleosynthesis
+    /// in Stars, I. Dillmann et al., Goethe University Frankfurt).
+    /// </summary>
+    public Uri KadonisMacsAddress { get; set; } = new("https://exp-astro.de/kadonis1.0/maketable.php?type=macs");
+
+    /// <summary>
     /// JINA REACLIB default library snapshot as distributed with pynucastro (GitHub, BSD-3-Clause). The REACLIB site
     /// itself blocks automated downloads, so this copy is used for the "Download REACLIB" button.
     /// </summary>

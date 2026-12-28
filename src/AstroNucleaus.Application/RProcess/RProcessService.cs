@@ -53,16 +53,7 @@ public sealed class RProcessService
         if (errors.Count > 0)
             throw new ArgumentException(string.Join(" ", errors), nameof(parameters));
 
-        RProcessNuclearData data;
-        await _lock.WaitAsync(cancellationToken).ConfigureAwait(false);
-        try
-        {
-            data = _data ??= await _dataSource.LoadAsync(progress, cancellationToken).ConfigureAwait(false);
-        }
-        finally
-        {
-            _lock.Release();
-        }
+        var data = await GetDataAsync(progress, cancellationToken).ConfigureAwait(false);
 
         progress?.Report(new SProcessProgress("Running the network", 0));
         var networkProgress = progress is null
@@ -72,6 +63,20 @@ public sealed class RProcessService
 
         return await Task.Run(() => new RProcessCalculator(data).Run(parameters, networkProgress, cancellationToken), cancellationToken)
             .ConfigureAwait(false);
+    }
+
+    /// <summary>The loaded nuclear data; also used by the i-process, which runs on the same REACLIB network.</summary>
+    public async Task<RProcessNuclearData> GetDataAsync(IProgress<SProcessProgress>? progress = null, CancellationToken cancellationToken = default)
+    {
+        await _lock.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            return _data ??= await _dataSource.LoadAsync(progress, cancellationToken).ConfigureAwait(false);
+        }
+        finally
+        {
+            _lock.Release();
+        }
     }
 
     private sealed class InlineProgress(Action<double> report) : IProgress<double>

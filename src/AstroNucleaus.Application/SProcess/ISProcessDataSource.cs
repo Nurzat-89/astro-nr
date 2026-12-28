@@ -8,9 +8,13 @@ namespace AstroNucleaus.Application.SProcess;
 /// </summary>
 public interface ISProcessDataSource
 {
-    /// <summary>Loads (downloading on first use) the data for nuclides from Fe up to <paramref name="maxZ"/>.</summary>
+    /// <summary>
+    /// Loads (downloading on first use) the data for nuclides from Fe up to <paramref name="maxZ"/>, with capture
+    /// cross sections from <paramref name="macs"/>.
+    /// </summary>
     Task<SProcessNuclearData> LoadAsync(
         int maxZ,
+        MacsLibrary macs,
         IProgress<SProcessProgress>? progress = null,
         CancellationToken cancellationToken = default);
 }

@@ -9,17 +9,23 @@ namespace AstroNucleaus.Wpf.ViewModels;
 /// </summary>
 public partial class ShellViewModel : ObservableObject
 {
-    public ShellViewModel(EndfBrowserViewModel browser, SProcessViewModel sProcess, RProcessViewModel rProcess, SettingsViewModel settings)
+    public ShellViewModel(EndfBrowserViewModel browser, SProcessViewModel sProcess, IProcessViewModel iProcess, RProcessViewModel rProcess, LeadCycleViewModel leadCycle, SettingsViewModel settings)
     {
         Browser = browser;
         SProcess = sProcess;
+        IProcess = iProcess;
         RProcess = rProcess;
+        LeadCycle = leadCycle;
         Settings = settings;
     }
 
     public SProcessViewModel SProcess { get; }
 
+    public IProcessViewModel IProcess { get; }
+
     public RProcessViewModel RProcess { get; }
+
+    public LeadCycleViewModel LeadCycle { get; }
 
     public string Title => "AstroNucleaus — ENDF Browser";
 
@@ -39,6 +45,12 @@ public partial class ShellViewModel : ObservableObject
     {
         if (value == AppPage.Settings)
             Settings.RefreshCacheSizeCommand.Execute(null);
+
+        // Both pages use the same REACLIB file; it may have been loaded on the other one.
+        if (value == AppPage.IProcess)
+            IProcess.RefreshStatus();
+        if (value == AppPage.RProcess)
+            RProcess.RefreshStatus();
     }
 
     [RelayCommand]

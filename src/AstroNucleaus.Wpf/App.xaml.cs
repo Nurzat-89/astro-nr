@@ -24,7 +24,9 @@ public partial class App : System.Windows.Application
                 services.AddSingleton<IFileDialogService, FileDialogService>();
                 services.AddSingleton<EndfBrowserViewModel>();
                 services.AddSingleton<SProcessViewModel>();
+                services.AddSingleton<IProcessViewModel>();
                 services.AddSingleton<RProcessViewModel>();
+                services.AddSingleton<LeadCycleViewModel>();
                 services.AddSingleton<SettingsViewModel>();
                 services.AddSingleton<ShellViewModel>();
                 services.AddSingleton<MainWindow>();

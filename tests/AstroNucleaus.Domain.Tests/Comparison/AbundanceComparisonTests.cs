@@ -37,6 +37,20 @@ public class AbundanceComparisonTests
     }
 
     [Fact]
+    public void ZeroReferenceValues_AreKeptButNotComparedNorUsedForNormalisation()
+    {
+        var reference = Dataset(AbundanceQuantity.RelativeToFe56, (Fe56, 0.2), (Cu63, 0), (Ge70, 0.001));
+
+        var (points, _) = AbundanceComparison.ReferenceSeries(reference, ComparisonScale.RelativeToFe56);
+        var result = AbundanceComparison.Compare(AbundanceComparison.ModelSeries(Model, ComparisonScale.RelativeToFe56), points, null);
+        var (_, problem) = AbundanceComparison.ReferenceSeries(reference, ComparisonScale.NormalizedToNuclide, Cu63);
+
+        Assert.Equal(3, points.Count);
+        Assert.Equal(2, result.Matched);
+        Assert.Contains("no value for Cu-63", problem);
+    }
+
+    [Fact]
     public void DifferentUnit_IsRejectedWithoutNormalisation()
     {
         var reference = Dataset(AbundanceQuantity.MassFraction, (Fe56, 1e-3));

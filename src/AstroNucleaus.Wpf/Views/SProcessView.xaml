@@ -113,6 +113,11 @@
                                               SelectedValue="{Binding Composition}" DisplayMemberPath="Name" />
                                     <TextBlock Style="{StaticResource Hint}" Text="Solar isotopic mix of Grevesse &amp; Noels 1993, the reference of most published runs." />
 
+                                    <TextBlock Style="{StaticResource InputLabel}" Text="Neutron capture cross sections" />
+                                    <ComboBox ItemsSource="{Binding MacsOptions}" SelectedValuePath="Library"
+                                              SelectedValue="{Binding Macs}" DisplayMemberPath="Name" />
+                                    <TextBlock Style="{StaticResource Hint}" Text="KADoNiS: the s-process compilation used by most published runs (downloaded once, ~50 KB). Nuclides it lacks keep ENDF/EAF values." />
+
                                     <CheckBox Content="Stellar β-decay rates" IsChecked="{Binding StellarDecayRates}" Margin="0,12,0,0" />
                                     <TextBlock Style="{StaticResource Hint}" Text="Takahashi &amp; Yokoi 1987: ⁷⁹Se, ⁶³Ni, ⁸⁰Br, ⁶⁴Cu … decay at T and n_e of the core. Off: laboratory half-lives." />
 
@@ -187,6 +192,10 @@
                             <DockPanel>
                                 <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
                                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                        <CheckBox Content="By element" IsChecked="{Binding PlotByElement}" VerticalAlignment="Center" Margin="0,0,16,0"
+                                                  ToolTip="One point per element (sum over its isotopes) against Z" />
+                                        <CheckBox Content="Lines" IsChecked="{Binding ShowLines}" VerticalAlignment="Center" Margin="0,0,16,0"
+                                                  ToolTip="Connect isotopes of the same element (or neighbouring elements in the element view)" />
                                         <CheckBox Content="After decay of short-lived nuclei" IsChecked="{Binding ShowDecayed}" VerticalAlignment="Center" />
                                         <Button Style="{StaticResource IconButton}" Content="&#xE896;" ToolTip="Export abundances as CSV"
                                                 Margin="14,0,0,0" Command="{Binding ExportCsvCommand}" />
@@ -209,10 +218,13 @@
                                     <CheckBox IsChecked="{Binding ShowModel}" Margin="18,0,0,0" VerticalAlignment="Center"
                                               ToolTip="Show this calculation on the plot">
                                         <TextBlock>
-                                            <Run Text="●" Foreground="#1E6FE8" />
+                                            <Run Text="●" Foreground="#1B2330" />
                                             <Run Text="This work" />
                                         </TextBlock>
                                     </CheckBox>
+                                    <CheckBox IsChecked="{Binding AllReferencesVisible}" Margin="18,0,0,0" VerticalAlignment="Center"
+                                              Content="All reference data" FontWeight="SemiBold"
+                                              ToolTip="Show or hide all datasets from other studies at once" />
                                     <ItemsControl ItemsSource="{Binding References}" Margin="0,0,0,0" VerticalAlignment="Center">
                                         <ItemsControl.ItemsPanel>
                                             <ItemsPanelTemplate>
@@ -221,12 +233,18 @@
                                         </ItemsControl.ItemsPanel>
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate>
-                                                <CheckBox IsChecked="{Binding IsVisible}" Margin="8,0,0,0" VerticalAlignment="Center">
-                                                    <TextBlock>
-                                                        <Run Text="{Binding ShapeGlyph, Mode=OneWay}" Foreground="{Binding Brush}" />
-                                                        <Run Text="{Binding Name, Mode=OneWay}" />
+                                                <StackPanel Orientation="Horizontal" Margin="8,0,0,0">
+                                                    <CheckBox IsChecked="{Binding IsVisible}" VerticalAlignment="Center">
+                                                        <TextBlock>
+                                                            <Run Text="{Binding ShapeGlyph, Mode=OneWay}" Foreground="#1B2330" />
+                                                            <Run Text="{Binding Name, Mode=OneWay}" />
+                                                        </TextBlock>
+                                                    </CheckBox>
+                                                    <TextBlock VerticalAlignment="Center" Margin="4,0,6,0"
+                                                               Visibility="{Binding HasLink, Converter={StaticResource Visibility}}">
+                                                        <Hyperlink Command="{Binding OpenLinkCommand}" ToolTip="{Binding Link}">paper ↗</Hyperlink>
                                                     </TextBlock>
-                                                </CheckBox>
+                                                </StackPanel>
                                             </DataTemplate>
                                         </ItemsControl.ItemTemplate>
                                     </ItemsControl>
@@ -235,7 +253,7 @@
                                 <TextBlock DockPanel.Dock="Bottom" Text="{Binding ConditionsText}" Style="{StaticResource Hint}" Margin="0,8,0,0" />
                                 <TextBlock DockPanel.Dock="Bottom" Text="{Binding PlotNotes}" Foreground="{StaticResource WarningBrush}" FontSize="12"
                                            TextWrapping="Wrap" Visibility="{Binding PlotNotes, Converter={StaticResource Visibility}}" />
-                                <controls:AbundancePlot Points="{Binding PlotPoints}" References="{Binding PlotReferences}" ShowPoints="{Binding ShowModel}"
+                                <controls:AbundancePlot Points="{Binding PlotPoints}" References="{Binding PlotReferences}" ShowPoints="{Binding ShowModel}" ShowLines="{Binding ShowLines}" ByElement="{Binding PlotByElement}"
                                                         YAxisTitle="{Binding PlotYAxisTitle}" />
                             </DockPanel>
                         </Border>
@@ -260,7 +278,7 @@
                                                     Command="{Binding RemoveReferenceCommand}" />
                                         </StackPanel>
                                         <TextBlock Style="{StaticResource Hint}" FontFamily="{StaticResource MonoFont}" Margin="0,10,0,0"
-                                                   Text="# name: Pignatari 2010, 25 Msun&#10;# quantity: mass fraction&#10;# source: ApJ 710, 1557&#10;32, 70, 1.2e-7     (Z, A, value)&#10;Ge-70  1.2e-7      (or 70Ge, ge70)" />
+                                                   Text="# name: Pignatari 2010, 25 Msun&#10;# quantity: mass fraction&#10;# source: ApJ 710, 1557&#10;# url: https://…   (or doi: 10.… / arXiv:…)&#10;32, 70, 1.2e-7     (Z, A, value)&#10;Ge-70  1.2e-7      (or 70Ge, ge70)" />
                                         <TextBlock Style="{StaticResource Hint}"
                                                    Text="quantity: “Y/Y0(Fe56)”, “mass fraction” or “number”. Any unit can be compared after normalising to one isotope." />
                                     </StackPanel>
@@ -278,7 +296,7 @@
                                                               ToolTip="Show on the Abundances plot" />
                                                     <StackPanel Grid.Column="1">
                                                         <DockPanel>
-                                                            <TextBlock DockPanel.Dock="Left" Text="{Binding ShapeGlyph}" Foreground="{Binding Brush}"
+                                                            <TextBlock DockPanel.Dock="Left" Text="{Binding ShapeGlyph}" Foreground="#1B2330"
                                                                        FontSize="16" VerticalAlignment="Center" Margin="0,0,6,0" />
                                                             <TextBox Text="{Binding Name, UpdateSourceTrigger=LostFocus}" />
                                                         </DockPanel>
@@ -286,6 +304,17 @@
                                                                   SelectedValuePath="Quantity" SelectedValue="{Binding Quantity}" DisplayMemberPath="Name"
                                                                   Margin="22,4,0,0" />
                                                         <TextBlock Text="{Binding Info}" Style="{StaticResource Hint}" Margin="22,2,0,0" />
+                                                        <TextBlock Margin="22,2,0,0" TextTrimming="CharacterEllipsis"
+                                                                   Visibility="{Binding HasLink, Converter={StaticResource Visibility}}">
+                                                            <Hyperlink Command="{Binding OpenLinkCommand}" ToolTip="Open the paper in the browser">
+                                                                <Run Text="{Binding Link, Mode=OneWay}" />
+                                                            </Hyperlink>
+                                                        </TextBlock>
+                                                        <DockPanel Margin="22,4,0,0">
+                                                            <TextBlock DockPanel.Dock="Left" Text="Link" Style="{StaticResource Hint}" VerticalAlignment="Center" Margin="0,0,6,0" />
+                                                            <TextBox Text="{Binding LinkText, UpdateSourceTrigger=LostFocus}"
+                                                                     ToolTip="URL, DOI or arXiv:… of the paper. Empty: taken from the source line." />
+                                                        </DockPanel>
                                                     </StackPanel>
                                                 </Grid>
                                             </DataTemplate>
@@ -371,9 +400,26 @@
                         <Border Style="{StaticResource Card}" Padding="6">
                             <DockPanel>
                                 <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="8,4,0,6">
-                                    <CheckBox Content="Stable and long-lived only" IsChecked="{Binding StableOnly}" />
+                                    <CheckBox Content="By element (sum over isotopes)" IsChecked="{Binding TableByElement}" Margin="0,0,20,0" />
+                                    <CheckBox Content="Stable and long-lived only" IsChecked="{Binding StableOnly}"
+                                              Visibility="{Binding TableByElement, Converter={StaticResource InverseVisibility}}" />
                                 </StackPanel>
-                                <DataGrid Style="{StaticResource TableGrid}" ItemsSource="{Binding TableRows}">
+                                <Grid>
+                                <DataGrid Style="{StaticResource TableGrid}" ItemsSource="{Binding ElementRows}"
+                                          Visibility="{Binding TableByElement, Converter={StaticResource Visibility}}">
+                                    <DataGrid.Columns>
+                                        <DataGridTextColumn Header="Element" Binding="{Binding Symbol}" Width="70" />
+                                        <DataGridTextColumn Header="Z" Binding="{Binding Z}" Width="45" />
+                                        <DataGridTextColumn Header="Isotopes" Binding="{Binding Isotopes}" Width="70" />
+                                        <DataGridTextColumn Header="X initial" Binding="{Binding InitialMassFraction, StringFormat=0.###E+00}" Width="95" />
+                                        <DataGridTextColumn Header="X final" Binding="{Binding FinalMassFraction, StringFormat=0.###E+00}" Width="95" />
+                                        <DataGridTextColumn Header="X decayed" Binding="{Binding DecayedMassFraction, StringFormat=0.###E+00}" Width="95" />
+                                        <DataGridTextColumn Header="Decayed / initial" Binding="{Binding ProductionFactor, StringFormat=0.###}" Width="115" />
+                                        <DataGridTextColumn Header="Y/Y₀(⁵⁶Fe)" Binding="{Binding DecayedRelativeToInitialFe56, StringFormat=0.###E+00}" Width="*" />
+                                    </DataGrid.Columns>
+                                </DataGrid>
+                                <DataGrid Style="{StaticResource TableGrid}" ItemsSource="{Binding TableRows}"
+                                          Visibility="{Binding TableByElement, Converter={StaticResource InverseVisibility}}">
                                     <DataGrid.Columns>
                                         <DataGridTextColumn Header="Nuclide" Binding="{Binding Nuclide}" Width="80" />
                                         <DataGridTextColumn Header="Z" Binding="{Binding Nuclide.Z}" Width="45" />
@@ -385,6 +431,7 @@
                                         <DataGridTextColumn Header="Y/Y₀(⁵⁶Fe)" Binding="{Binding DecayedRelativeToInitialFe56, StringFormat=0.###E+00}" Width="*" />
                                     </DataGrid.Columns>
                                 </DataGrid>
+                                </Grid>
                             </DockPanel>
                         </Border>
                     </TabItem>
@@ -397,7 +444,7 @@
                                     <TextBlock TextWrapping="Wrap" Margin="0,8,0,0" LineHeight="21"><Run Text="One-zone convective He core at the given average temperature. The run covers the neutron-producing end of core He burning, from X(He) at the onset (default 0.1) to 0; helium is consumed linearly at the average rate of the whole burning time, its ash is ¹²C/¹⁶O. ²²Ne (≈ Z by mass, from CNO) burns through ²²Ne(α,n)²⁵Mg and ²²Ne(α,γ)²⁶Mg."/><LineBreak/><LineBreak/><Run Text="The neutron density follows from equilibrium between production and capture by the network nuclei and the poisons ¹²C, ¹⁶O, ²⁰,²²Ne, ²⁴⁻²⁶Mg. The network starts from ⁵⁶Fe (X ≈ 0.089·Z) — alone, or with all heavier stable isotopes in solar proportions to it — and follows (n,γ) and decays up to the chosen Z with an implicit solver. During the run the β-decay and electron-capture rates of 39 branch points (⁷⁹Se, ⁶³Ni, ⁶⁴Cu, ⁸⁰Br, ⁸⁵Kr, ⁷⁹,⁸¹Kr …) are taken at the core temperature and electron density n_e = ρ·N_A/2; afterwards short-lived nuclei decay with laboratory rates. Captures on ⁸⁴Kr go 58.6 % to the 4.5-h isomer ⁸⁵Kr^m, whose decay (78.6 % β⁻ to ⁸⁵Rb, 21.4 % to the ⁸⁵Kr ground state) is applied at once."/><LineBreak/><LineBreak/><Run Text="Stellar mass sets the core density (1500·(M/15)^-0.8 g/cm³) and the He-burning time (1.9·(M/15)^-1.6 Myr). These are rough scalings, not fits to a model grid — enter values from your own stellar model under Advanced for quantitative work. Above ≈ 0.25 GK all ²²Ne burns within the phase, so the total exposure then depends mainly on Z and the poisons, and mass mostly changes the neutron density."/><LineBreak/><LineBreak/><Run Text="Not included: other isomeric capture branches, a temperature that rises during the phase (a constant T burns ²²Ne quickly and gives a high peak neutron density, which overfeeds ⁸⁶Kr, ⁸⁷Rb and ⁹⁶Zr), ¹⁷O(α,n) recycling of neutrons captured by ¹⁶O, convective-shell C burning, and ²²Ne burned before the onset." /></TextBlock>
 
                                     <TextBlock Style="{StaticResource CardTitle}" Text="Data" Margin="0,20,0,0" />
-                                    <TextBlock TextWrapping="Wrap" Margin="0,8,0,0" LineHeight="21"><Run Text="Maxwellian-averaged (n,γ) cross sections: B. Pritychenko, S. F. Mughabghab, Nucl. Data Sheets 113, 3120 (2012), from ENDF/B-VII.1 and EAF-2010 (NNDC), interpolated log-log in kT. Decay: ENDF/B-VIII.0 decay sub-library (NNDC). ²²Ne+α rates: Longland et al., Phys. Rev. C 85, 065809 (2012), from JINA REACLIB. Initial composition scaled from Asplund et al., ARA&amp;A 47, 481 (2009); heavy isotopes in the solar mix of Grevesse &amp; Noels (1993) at Z = 0.02 (NuGrid). Stellar decay rates: K. Takahashi, K. Yokoi, At. Data Nucl. Data Tables 36, 375 (1987), generated with NETGEN (Xu et al., A&amp;A 549, A106, 2013). ⁸⁴Kr(n,γ)⁸⁵Kr^m fraction: KADoNiS v1.0 (0.586), consistent with Tessler et al., Phys. Rev. C 104, 015806 (2021); isomer decay from ENDF/B-VIII.0."/><LineBreak/><LineBreak/><Run Text="{Binding DataText, Mode=OneWay}" Foreground="{StaticResource TextSecondaryBrush}" /></TextBlock>
+                                    <TextBlock TextWrapping="Wrap" Margin="0,8,0,0" LineHeight="21"><Run Text="Maxwellian-averaged (n,γ) cross sections: by default KADoNiS recommended values (Karlsruhe Astrophysical Database of Nucleosynthesis in Stars, I. Dillmann et al., exp-astro.de/kadonis1.0) at kT = 5–100 keV; nuclides missing there, and the alternative option, from B. Pritychenko, S. F. Mughabghab, Nucl. Data Sheets 113, 3120 (2012), ENDF/B-VII.1 and EAF-2010 (NNDC); interpolated log-log in kT. Decay: ENDF/B-VIII.0 decay sub-library (NNDC). ²²Ne+α rates: Longland et al., Phys. Rev. C 85, 065809 (2012), from JINA REACLIB. Initial composition scaled from Asplund et al., ARA&amp;A 47, 481 (2009); heavy isotopes in the solar mix of Grevesse &amp; Noels (1993) at Z = 0.02 (NuGrid). Stellar decay rates: K. Takahashi, K. Yokoi, At. Data Nucl. Data Tables 36, 375 (1987), generated with NETGEN (Xu et al., A&amp;A 549, A106, 2013). ⁸⁴Kr(n,γ)⁸⁵Kr^m fraction: KADoNiS v1.0 (0.586), consistent with Tessler et al., Phys. Rev. C 104, 015806 (2021); isomer decay from ENDF/B-VIII.0."/><LineBreak/><LineBreak/><Run Text="{Binding DataText, Mode=OneWay}" Foreground="{StaticResource TextSecondaryBrush}" /></TextBlock>
                                 </StackPanel>
                             </ScrollViewer>
                         </Border>

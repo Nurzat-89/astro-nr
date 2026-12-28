@@ -31,7 +31,8 @@ public partial class SProcessViewModel : ObservableObject
         _ = LoadReferencesAsync();
     }
 
-    public IReadOnlyList<int> MaxZOptions { get; } = [36, 38, 40, 42, 46, 50];
+    /// <summary>Last element of the network: Kr … Mo for the weak s process, up to Po (84) for Fe–Pb.</summary>
+    public IReadOnlyList<int> MaxZOptions { get; } = [36, 38, 40, 42, 46, 50, 56, 64, 72, 84];
 
     /// <summary>Animated chart of nuclides for the Path tab.</summary>
     public NuclidePlaybackViewModel Playback { get; } = new();
@@ -81,6 +82,13 @@ public partial class SProcessViewModel : ObservableObject
 
     public ObservableCollection<NuclideAbundance> TableRows { get; } = [];
 
+    /// <summary>Sums over the isotopes of each element, for the Table tab.</summary>
+    public ObservableCollection<ElementAbundance> ElementRows { get; } = [];
+
+    /// <summary>Table tab: one row per element instead of per nuclide.</summary>
+    [ObservableProperty]
+    private bool _tableByElement;
+
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(DensityPlaceholder))]
     [NotifyPropertyChangedFor(nameof(DurationPlaceholder))]
@@ -122,6 +130,15 @@ public partial class SProcessViewModel : ObservableObject
 
     [ObservableProperty]
     private bool _isomericCaptures = true;
+
+    public IReadOnlyList<MacsOption> MacsOptions { get; } =
+    [
+        new(MacsLibrary.Kadonis, "KADoNiS (recommended, s-process)"),
+        new(MacsLibrary.EndfEaf, "ENDF/B-VII.1 + EAF-2010 (NNDC)"),
+    ];
+
+    [ObservableProperty]
+    private MacsLibrary _macs = MacsLibrary.Kadonis;
 
     [ObservableProperty]
     private bool _showDecayed = true;
@@ -220,6 +237,7 @@ public partial class SProcessViewModel : ObservableObject
             Composition = Composition,
             StellarDecayRates = StellarDecayRates,
             IsomericCaptures = IsomericCaptures,
+            Macs = Macs,
         };
 
         var errors = parameters.Validate();
@@ -288,7 +306,7 @@ public partial class SProcessViewModel : ObservableObject
         var c = CultureInfo.InvariantCulture;
         var csv = new StringBuilder();
         csv.AppendLine(c, $"# Weak s-process, one-zone He core: M = {r.Parameters.StellarMass} Msun, T = {r.Parameters.TemperatureGK} GK, Z = {r.Parameters.Metallicity}");
-        csv.AppendLine(c, $"# initial heavy nuclei: {r.Parameters.Composition}, stellar decay rates: {(r.Parameters.StellarDecayRates ? "on" : "off")}, isomeric captures: {(r.Parameters.IsomericCaptures ? "on" : "off")}");
+        csv.AppendLine(c, $"# initial heavy nuclei: {r.Parameters.Composition}, stellar decay rates: {(r.Parameters.StellarDecayRates ? "on" : "off")}, isomeric captures: {(r.Parameters.IsomericCaptures ? "on" : "off")}, MACS: {r.Parameters.Macs}");
         csv.AppendLine(c, $"# tau = {r.NeutronExposure:R} /mb, mean n_n = {r.MeanNeutronDensity:R} cm-3, 22Ne burned = {r.Ne22BurnedFraction:R}");
         csv.AppendLine("Z,A,nuclide,half_life_s,macs_mb,X_initial,X_final,X_decayed,Y_over_Y0Fe56_final,Y_over_Y0Fe56_decayed");
         foreach (var a in r.Abundances)
@@ -312,8 +330,12 @@ public partial class SProcessViewModel : ObservableObject
     private void RebuildTable()
     {
         TableRows.Clear();
+        ElementRows.Clear();
         if (Result is null)
             return;
+
+        foreach (var e in ElementAbundance.FromNuclides(Result.Abundances))
+            ElementRows.Add(e);
 
         foreach (var a in Result.Abundances
                      .Where(a => !StableOnly || a.IsStable)

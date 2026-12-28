@@ -74,7 +74,9 @@ public static class AbundanceComparison
         ComparisonScale scale,
         Nuclide? normalizeTo = null)
     {
-        var points = dataset.Points.Where(p => p.Value > 0 && double.IsFinite(p.Value)).ToList();
+        // Zeros are kept: they mark an isotope as given (e.g. the r-process part of an s-only isotope), which matters for
+        // element sums; plots and statistics skip them because they need positive values.
+        var points = dataset.Points.Where(p => p.Value >= 0 && double.IsFinite(p.Value)).ToList();
         switch (scale)
         {
             case ComparisonScale.RelativeToFe56:
@@ -95,7 +97,7 @@ public static class AbundanceComparison
                 double Number(ReferencePoint p) =>
                     dataset.Quantity == AbundanceQuantity.MassFraction ? p.Value / p.Nuclide.A : p.Value;
 
-                var denominatorPoint = points.FirstOrDefault(p => p.Nuclide == reference);
+                var denominatorPoint = points.FirstOrDefault(p => p.Nuclide == reference && p.Value > 0);
                 if (denominatorPoint is null)
                     return ([], $"{dataset.Name} has no value for {reference}; choose another isotope to normalise to.");
 

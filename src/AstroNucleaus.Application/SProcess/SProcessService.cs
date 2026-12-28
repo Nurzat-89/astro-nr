@@ -9,8 +9,7 @@ public sealed class SProcessService
 {
     private readonly ISProcessDataSource _dataSource;
     private readonly SemaphoreSlim _dataLock = new(1, 1);
-    private SProcessNuclearData? _data;
-    private int _dataMaxZ;
+    private readonly Dictionary<MacsLibrary, (SProcessNuclearData Data, int MaxZ)> _data = [];
 
     public SProcessService(ISProcessDataSource dataSource)
     {
@@ -27,7 +26,7 @@ public sealed class SProcessService
         if (errors.Count > 0)
             throw new ArgumentException(string.Join(" ", errors), nameof(parameters));
 
-        var data = await GetDataAsync(parameters.MaxZ, progress, cancellationToken).ConfigureAwait(false);
+        var data = await GetDataAsync(parameters.MaxZ, parameters.Macs, progress, cancellationToken).ConfigureAwait(false);
 
         progress?.Report(new SProcessProgress("Running the network", 0));
         var networkProgress = progress is null
@@ -40,18 +39,18 @@ public sealed class SProcessService
     }
 
     private async Task<SProcessNuclearData> GetDataAsync(
-        int maxZ, IProgress<SProcessProgress>? progress, CancellationToken cancellationToken)
+        int maxZ, MacsLibrary macs, IProgress<SProcessProgress>? progress, CancellationToken cancellationToken)
     {
         await _dataLock.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
-            if (_data is null || _dataMaxZ < maxZ)
+            if (!_data.TryGetValue(macs, out var cached) || cached.MaxZ < maxZ)
             {
-                _data = await _dataSource.LoadAsync(maxZ, progress, cancellationToken).ConfigureAwait(false);
-                _dataMaxZ = maxZ;
+                cached = (await _dataSource.LoadAsync(maxZ, macs, progress, cancellationToken).ConfigureAwait(false), maxZ);
+                _data[macs] = cached;
             }
 
-            return _data;
+            return cached.Data;
         }
         finally
         {

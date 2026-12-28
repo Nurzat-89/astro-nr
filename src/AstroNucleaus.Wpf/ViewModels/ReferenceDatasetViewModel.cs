@@ -1,7 +1,9 @@
+using System.Diagnostics;
 using System.Windows.Media;
 using AstroNucleaus.Domain.Comparison;
 using AstroNucleaus.Wpf.Controls;
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 
 namespace AstroNucleaus.Wpf.ViewModels;
 
@@ -25,6 +27,7 @@ public partial class ReferenceDatasetViewModel : ObservableObject
         _save = save;
         _name = dataset.Name;
         _quantity = dataset.Quantity;
+        _linkText = dataset.Url ?? string.Empty;
         Color = Colors[index % Colors.Length];
         Shape = (ReferenceShape)(index % Enum.GetValues<ReferenceShape>().Length);
         Brush = new SolidColorBrush(Color);
@@ -53,10 +56,41 @@ public partial class ReferenceDatasetViewModel : ObservableObject
         ReferenceShape.Square => "■",
         ReferenceShape.Triangle => "▲",
         ReferenceShape.Cross => "✕",
+        ReferenceShape.Circle => "○",
+        ReferenceShape.Plus => "+",
+        ReferenceShape.TriangleDown => "▼",
+        ReferenceShape.Star => "✳",
         _ => "◆",
     };
 
     public string Info => $"{_dataset.Points.Count} isotopes · {_dataset.Source}";
+
+    /// <summary>Web page of the study: the given URL, or a DOI / arXiv link found in the source.</summary>
+    public string? Link => _dataset.FindLink();
+
+    public bool HasLink => Link is not null;
+
+    /// <summary>Editable link text; empty uses the link found in the source.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Link))]
+    [NotifyPropertyChangedFor(nameof(HasLink))]
+    [NotifyCanExecuteChangedFor(nameof(OpenLinkCommand))]
+    private string _linkText = string.Empty;
+
+    partial void OnLinkTextChanged(string value)
+    {
+        var url = string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+        if (url != _dataset.Url)
+            _ = SaveAsync(_dataset with { Url = url });
+    }
+
+    [RelayCommand(CanExecute = nameof(HasLink))]
+    private void OpenLink()
+    {
+        // Only http(s) links reach here (ReferenceLinks), so the shell opens them in the browser.
+        if (Link is { } link)
+            Process.Start(new ProcessStartInfo(link) { UseShellExecute = true });
+    }
 
     [ObservableProperty]
     private string _name;

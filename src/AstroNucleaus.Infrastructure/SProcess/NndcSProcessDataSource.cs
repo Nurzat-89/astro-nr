@@ -30,26 +30,45 @@ public sealed partial class NndcSProcessDataSource : ISProcessDataSource
     }
 
     public async Task<SProcessNuclearData> LoadAsync(
-        int maxZ, IProgress<SProcessProgress>? progress = null, CancellationToken cancellationToken = default)
+        int maxZ, MacsLibrary library, IProgress<SProcessProgress>? progress = null, CancellationToken cancellationToken = default)
     {
         var folder = Path.Combine(_options.CacheDirectory, "nndc", "astro");
         var macsPath = await EnsureDownloadedAsync(
             _options.MacsArchiveAddress, folder, "MACS tables", progress, cancellationToken).ConfigureAwait(false);
         var decayPath = await EnsureDownloadedAsync(
             _options.DecayArchiveAddress, folder, "decay data", progress, cancellationToken).ConfigureAwait(false);
+        var kadonisPath = library == MacsLibrary.Kadonis
+            ? await EnsureDownloadedAsync(
+                _options.KadonisMacsAddress, Path.Combine(_options.CacheDirectory, "kadonis"), "KADoNiS MACS",
+                progress, cancellationToken, "kadonis-macs.txt").ConfigureAwait(false)
+            : null;
 
         progress?.Report(new SProcessProgress("Reading nuclear data"));
-        return await Task.Run(() => Build(macsPath, decayPath, maxZ, cancellationToken), cancellationToken).ConfigureAwait(false);
+        return await Task.Run(() => Build(macsPath, decayPath, maxZ, kadonisPath, cancellationToken), cancellationToken).ConfigureAwait(false);
     }
 
-    internal SProcessNuclearData Build(string macsArchive, string decayArchive, int maxZ, CancellationToken cancellationToken = default)
+    /// <param name="kadonisTable">KADoNiS MACS table; its values replace the ENDF/EAF ones where given.</param>
+    internal SProcessNuclearData Build(
+        string macsArchive, string decayArchive, int maxZ, string? kadonisTable = null, CancellationToken cancellationToken = default)
     {
         var (macs, endfCount, eafCount) = ReadMacs(macsArchive, cancellationToken);
         var decays = ReadDecays(decayArchive, MinZForDecay, maxZ, cancellationToken);
         var isomeric = ReadIsomericCaptures(decayArchive, maxZ);
 
+        var macsText =
+            $"MACS: NNDC (Pritychenko & Mughabghab 2012) from ENDF/B-VII.1 ({endfCount} nuclides) + EAF-2010 ({eafCount} more); ";
+        if (kadonisTable is not null)
+        {
+            using var reader = new StreamReader(kadonisTable, Encoding.UTF8);
+            var kadonis = KadonisTableParser.Parse(reader);
+            foreach (var (nuclide, macs30) in kadonis)
+                macs[nuclide] = macs30;
+            macsText = $"MACS: KADoNiS recommended values ({kadonis.Count} nuclides; exp-astro.de/kadonis1.0), " +
+                       $"other nuclides from NNDC ENDF/B-VII.1 + EAF-2010; ";
+        }
+
         var description =
-            $"MACS: NNDC (Pritychenko & Mughabghab 2012) from ENDF/B-VII.1 ({endfCount} nuclides) + EAF-2010 ({eafCount} more); " +
+            macsText +
             $"decay: ENDF/B-VIII.0 decay sub-library ({decays.Count} nuclides, Z {MinZForDecay}–{maxZ}); " +
             StellarDecayTable.Description +
             string.Concat(isomeric.Select(c => $"; {c.Target}(n,γ) to the isomer: {c.IsomerFraction:0.###} ({c.Source})")) + ".";
@@ -167,9 +186,10 @@ public sealed partial class NndcSProcessDataSource : ISProcessDataSource
     }
 
     private async Task<string> EnsureDownloadedAsync(
-        Uri address, string folder, string what, IProgress<SProcessProgress>? progress, CancellationToken cancellationToken)
+        Uri address, string folder, string what, IProgress<SProcessProgress>? progress, CancellationToken cancellationToken,
+        string? fileName = null)
     {
-        var path = Path.Combine(folder, Path.GetFileName(address.LocalPath));
+        var path = Path.Combine(folder, fileName ?? Path.GetFileName(address.LocalPath));
         if (File.Exists(path))
             return path;
 

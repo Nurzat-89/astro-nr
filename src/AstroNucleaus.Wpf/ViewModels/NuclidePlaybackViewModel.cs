@@ -10,6 +10,9 @@ namespace AstroNucleaus.Wpf.ViewModels;
 /// <summary>A nuclide shown in the animation.</summary>
 public sealed record PlaybackNuclide(Nuclide Nuclide, bool IsStable, string Details);
 
+/// <summary>A transition between two nuclides (indices) with a constant rate; its flow is rate × abundance.</summary>
+public sealed record PlaybackLink(int From, int To, NuclideFlowKind Kind, double Rate);
+
 /// <summary>Everything the player needs: nuclides, frames and how to describe a moment.</summary>
 /// <param name="Times">Time of each frame (any unit; <paramref name="FormatTime"/> formats it).</param>
 /// <param name="Frames">Abundance of every nuclide at each frame (index i ↔ <paramref name="Nuclides"/>[i]).</param>
@@ -34,6 +37,9 @@ public sealed record PlaybackData(
     public string PhasesName { get; init; } = "Phase 1 | phase 2";
 
     public PlaybackPace DefaultPace { get; init; } = PlaybackPace.LogTime;
+
+    /// <summary>Transitions to draw as arrows; empty for a chart without arrows.</summary>
+    public IReadOnlyList<PlaybackLink> Links { get; init; } = [];
 }
 
 /// <summary>
@@ -79,6 +85,16 @@ public partial class NuclidePlaybackViewModel : ObservableObject
     private IReadOnlyList<NuclideCell>? _cells;
 
     [ObservableProperty]
+    private IReadOnlyList<NuclideFlow>? _flows;
+
+    [ObservableProperty]
+    private bool _showFlows = true;
+
+    /// <summary>True if the data has transitions, so that arrows can be shown.</summary>
+    [ObservableProperty]
+    private bool _hasFlows;
+
+    [ObservableProperty]
     private double _scaleTop = double.NaN;
 
     [ObservableProperty]
@@ -108,9 +124,11 @@ public partial class NuclidePlaybackViewModel : ObservableObject
         Stop();
         _data = data;
         HasFrames = data is { Frames.Count: > 1 } && data.Frames.Count == data.Times.Count;
+        HasFlows = HasFrames && data!.Links.Count > 0;
         if (!HasFrames)
         {
             Cells = null;
+            Flows = null;
             TimeText = StateText = string.Empty;
             return;
         }
@@ -138,6 +156,8 @@ public partial class NuclidePlaybackViewModel : ObservableObject
     }
 
     partial void OnProgressChanged(double value) => Render();
+
+    partial void OnShowFlowsChanged(bool value) => Render();
 
     partial void OnPaceChanged(PlaybackPace value)
     {
@@ -267,9 +287,22 @@ public partial class NuclidePlaybackViewModel : ObservableObject
         }
 
         Cells = cells;
+        Flows = ShowFlows && HasFlows ? CurrentFlows(cells) : null;
 
         var time = _data.Times[k] + (_data.Times[k + 1] - _data.Times[k]) * f;
         TimeText = $"t = {_data.FormatTime(time)} of {_data.FormatTime(_data.Times[^1])}";
         StateText = _data.Describe(k, f);
+    }
+
+    private List<NuclideFlow> CurrentFlows(NuclideCell[] cells)
+    {
+        var links = _data!.Links;
+        var strongest = links.Max(l => l.Rate * cells[l.From].Value);
+        return strongest <= 0
+            ? []
+            : links
+                .Select(l => new NuclideFlow(cells[l.From].Nuclide, cells[l.To].Nuclide, l.Kind, l.Rate * cells[l.From].Value / strongest))
+                .Where(f => f.Strength >= NuclideChartPlot.MinFlowStrength)
+                .ToList();
     }
 }

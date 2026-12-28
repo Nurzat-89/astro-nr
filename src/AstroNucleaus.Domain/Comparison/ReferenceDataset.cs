@@ -27,4 +27,13 @@ public sealed record ReferenceDataset(
     string Name,
     string Source,
     AbundanceQuantity Quantity,
-    IReadOnlyList<ReferencePoint> Points);
+    IReadOnlyList<ReferencePoint> Points)
+{
+    /// <summary>Web page of the study (article, preprint, database entry); null if not given.</summary>
+    public string? Url { get; init; }
+
+    /// <summary>
+    /// <see cref="Url"/>, or else a link derived from the source text (an http(s) address, a DOI or an arXiv identifier).
+    /// </summary>
+    public string? FindLink() => ReferenceLinks.Normalize(Url) ?? ReferenceLinks.Find(Source);
+}

@@ -35,12 +35,15 @@
         <DockPanel DockPanel.Dock="Top" Margin="2,0,0,6">
             <TextBlock DockPanel.Dock="Right" Text="{Binding TimeText}" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}"
                        VerticalAlignment="Center" />
+            <CheckBox DockPanel.Dock="Right" Content="Show flows" IsChecked="{Binding ShowFlows}" Margin="0,0,16,0" VerticalAlignment="Center"
+                      ToolTip="Arrows: current flow between nuclides, down to 1/1000 of the largest; the width follows its logarithm"
+                      Visibility="{Binding HasFlows, Converter={StaticResource Visibility}}" />
             <TextBlock Style="{StaticResource CardTitle}" Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
         </DockPanel>
         <TextBlock DockPanel.Dock="Top" Text="{Binding StateText}" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12"
                    TextWrapping="Wrap" Margin="2,0,0,4" />
 
-        <controls:NuclideChartPlot Cells="{Binding Cells}" ScaleTop="{Binding ScaleTop}" Decades="10"
+        <controls:NuclideChartPlot Cells="{Binding Cells}" Flows="{Binding Flows}" ScaleTop="{Binding ScaleTop}" Decades="10"
                                    ValueLabel="{Binding ValueLabel}" EmptyMessage="Run a calculation, then press Play" />
     </DockPanel>
 </UserControl>

@@ -181,7 +181,8 @@ public partial class RProcessViewModel : ObservableObject
 
     partial void OnSignificantOnlyChanged(bool value) => RebuildTable();
 
-    private void RefreshStatus()
+    /// <summary>Re-reads which data files are present.</summary>
+    public void RefreshStatus()
     {
         var status = _service.GetStatus();
         HasReaclib = status.HasReaclib;

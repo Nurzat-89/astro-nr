@@ -1,5 +1,18 @@
 namespace AstroNucleaus.Domain.SProcess;
 
+/// <summary>Source of the Maxwellian-averaged (n,γ) cross sections.</summary>
+public enum MacsLibrary
+{
+    /// <summary>
+    /// KADoNiS, the s-process compilation of recommended (mostly measured) MACS (Dillmann et al.); nuclides it
+    /// lacks keep the ENDF/B-VII.1 / EAF-2010 values.
+    /// </summary>
+    Kadonis,
+
+    /// <summary>MACS computed from ENDF/B-VII.1 and EAF-2010 evaluations (NNDC, Pritychenko &amp; Mughabghab 2012).</summary>
+    EndfEaf,
+}
+
 /// <summary>
 /// Input of a weak s-process calculation in the convective He-burning core of a massive star.
 /// </summary>
@@ -30,7 +43,9 @@ public sealed record SProcessParameters
     /// </summary>
     public double HeliumAtOnset { get; init; } = 0.1;
 
-    /// <summary>Heaviest element in the network (Z = 42 is Mo).</summary>
+    /// <summary>
+    /// Heaviest element in the network (Z = 42 is Mo, 82 Pb, 83 Bi; 84 = Po also returns ²¹⁰Po α decays to ²⁰⁶Pb).
+    /// </summary>
     public int MaxZ { get; init; } = 42;
 
     /// <summary>
@@ -50,6 +65,9 @@ public sealed record SProcessParameters
     /// otherwise every capture goes to the ground state.
     /// </summary>
     public bool IsomericCaptures { get; init; } = true;
+
+    /// <summary>Which MACS compilation the nuclear data is taken from.</summary>
+    public MacsLibrary Macs { get; init; } = MacsLibrary.Kadonis;
 
     /// <summary>Number of time steps (more steps are added automatically when the neutron flux is high).</summary>
     public int TimeSteps { get; init; } = 2000;
@@ -71,8 +89,8 @@ public sealed record SProcessParameters
             errors.Add("Carbon fraction of the ash must be between 0 and 1.");
         if (!(HeliumAtOnset is > 0 and <= 1))
             errors.Add("Helium fraction at the onset must be between 0 and 1.");
-        if (!(MaxZ is >= 30 and <= 60))
-            errors.Add("The network must end between Z = 30 and Z = 60.");
+        if (!(MaxZ is >= 30 and <= 84))
+            errors.Add("The network must end between Z = 30 and Z = 84 (Po, which closes the Pb–Bi cycle).");
         if (!(TimeSteps is >= 50 and <= 1_000_000))
             errors.Add("Time steps must be between 50 and 1,000,000.");
         return errors;

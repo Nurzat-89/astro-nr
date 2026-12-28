@@ -1,0 +1,44 @@
+# name: Frischknecht+ 2016, 25 Msun non-rotating (A25s0), end of core He
+# quantity: mass fraction
+# source: Frischknecht, Hirschi, Pignatari et al. 2016, MNRAS 456, 1803 (arXiv:1511.05730), Table 5, model A25s0 (GENEC, Z = 0.014, no rotation).
+# url: https://arxiv.org/abs/1511.05730
+# X = (X/X_ini from the table) x Xsun, Xsun = Grevesse & Noels 1993 at Z = 0.02 (NuGrid iniab2.0E-02GN93).
+# The models start from Asplund et al. 2005 at Z = 0.014 (heavy elements ~15 % below GN93): compare on "Normalised to an isotope".
+isotope, X
+Cu-63, 4.092E-05
+Cu-65, 2.237E-05
+Zn-64, 1.176E-05
+Zn-66, 1.104E-05
+Zn-67, 2.176E-06
+Zn-68, 7.412E-06
+Zn-70, 1.577E-09
+Ga-69, 1.402E-06
+Ga-71, 1.013E-06
+Ge-70, 1.109E-06
+Ge-72, 8.085E-07
+Ge-73, 2.189E-07
+Ge-74, 8.767E-07
+Ge-76, 1.963E-09
+As-75, 9.152E-08
+Se-76, 1.594E-07
+Se-77, 5.995E-08
+Se-78, 3.140E-07
+Se-80, 4.336E-08
+Se-82, 3.911E-09
+Br-79, 3.334E-08
+Br-81, 8.316E-09
+Kr-80, 4.815E-08
+Kr-82, 1.293E-07
+Kr-83, 4.502E-08
+Kr-84, 1.849E-07
+Kr-86, 2.044E-08
+Rb-85, 2.308E-08
+Rb-87, 3.038E-09
+Sr-86, 1.023E-07
+Sr-87, 6.132E-08
+Sr-88, 3.608E-07
+Y-89, 7.622E-08
+Zr-90, 4.603E-08
+Zr-91, 1.117E-08
+Zr-92, 1.673E-08
+Zr-94, 1.299E-08

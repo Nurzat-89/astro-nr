@@ -1,0 +1,43 @@
+# name: Pignatari+ 2010, 25 Msun (model 1), end of core He
+# quantity: mass fraction
+# source: Pignatari, Gallino, Heil et al. 2010, ApJ 710, 1557, model 1 (labelled Pi10-1), as tabulated by Frischknecht et al. 2016 (arXiv:1511.05730), Table 5.
+# url: https://doi.org/10.1088/0004-637X/710/2/1557
+# X = (X/X_ini from the table) x Xsun, Xsun = Grevesse & Noels 1993 at Z = 0.02 (NuGrid iniab2.0E-02GN93).
+# Initial composition Anders & Grevesse 1989 (Z ~ 0.02).
+isotope, X
+Cu-63, 8.382E-05
+Cu-65, 8.497E-05
+Zn-64, 3.856E-05
+Zn-66, 5.105E-05
+Zn-67, 1.088E-05
+Zn-68, 4.591E-05
+Zn-70, 4.730E-09
+Ga-69, 5.734E-06
+Ga-71, 4.568E-06
+Ge-70, 7.942E-06
+Ge-72, 6.081E-06
+Ge-73, 1.611E-06
+Ge-74, 6.552E-06
+As-75, 6.478E-07
+Se-76, 1.288E-06
+Se-77, 4.710E-07
+Se-78, 2.276E-06
+Se-80, 1.084E-07
+Se-82, 1.304E-09
+Br-79, 2.167E-07
+Br-81, 2.134E-07
+Kr-80, 4.351E-07
+Kr-82, 1.044E-06
+Kr-83, 3.430E-07
+Kr-84, 1.452E-06
+Kr-86, 1.431E-08
+Rb-85, 1.898E-07
+Rb-87, 4.050E-09
+Sr-86, 4.670E-07
+Sr-87, 3.057E-07
+Sr-88, 1.077E-06
+Y-89, 1.918E-07
+Zr-90, 1.059E-07
+Zr-91, 2.910E-08
+Zr-92, 3.816E-08
+Zr-94, 2.923E-08

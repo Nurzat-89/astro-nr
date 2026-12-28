@@ -4,7 +4,9 @@ public enum AppPage
 {
     Browser,
     SProcess,
+    IProcess,
     RProcess,
+    LeadCycle,
     Libraries,
     Materials,
     Settings,

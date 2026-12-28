@@ -11,6 +11,7 @@ public static class DependencyInjection
         services.AddTransient<EndfLibraryService>();
         services.AddSingleton<SProcessService>();
         services.AddSingleton<RProcess.RProcessService>();
+        services.AddSingleton<IProcess.IProcessService>();
         return services;
     }
 }
