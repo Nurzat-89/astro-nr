@@ -1,0 +1,33 @@
+# name: Raiteri+ 1991, 25 Msun, end of core He
+# quantity: mass fraction
+# source: Raiteri, Busso, Gallino, Picchio & Pulone 1991, ApJ 367, 228 (paper I, core He burning in a 25 Msun star), as tabulated by Frischknecht et al. 2016 (arXiv:1511.05730), Table 5 (Ra91a).
+# url: https://ui.adsabs.harvard.edu/abs/1991ApJ...367..228R/abstract
+# X = (X/X_ini from the table) x Xsun, Xsun = Grevesse & Noels 1993 at Z = 0.02 (NuGrid iniab2.0E-02GN93).
+# Initial composition Anders & Grevesse 1989 (Z ~ 0.02).
+isotope, X
+Cu-63, 6.059E-05
+Cu-65, 6.867E-05
+Zn-64, 4.636E-05
+Zn-66, 7.955E-05
+Zn-67, 1.714E-05
+Zn-68, 7.629E-05
+Ga-69, 9.492E-06
+Ga-71, 8.201E-06
+Ge-70, 1.308E-05
+Ge-72, 1.318E-05
+Ge-73, 2.517E-06
+Ge-74, 9.164E-06
+As-75, 8.523E-07
+Se-76, 2.750E-06
+Se-77, 9.485E-07
+Se-78, 3.677E-06
+Br-79, 5.085E-07
+Kr-80, 1.238E-06
+Kr-82, 2.775E-06
+Kr-83, 8.342E-07
+Kr-84, 3.473E-06
+Rb-85, 3.668E-07
+Sr-86, 8.609E-07
+Sr-87, 5.741E-07
+Sr-88, 1.744E-06
+Y-89, 2.741E-07

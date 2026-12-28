@@ -6,6 +6,15 @@
 
   <ItemGroup>
     <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
+    <PackageReference Include="Microsoft.Extensions.Http" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="AstroNucleaus.Infrastructure.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="SProcess\Data\stellar-beta-decay-ty87.csv" LogicalName="AstroNucleaus.StellarBetaDecay.TY87.csv" />
   </ItemGroup>
 
   <PropertyGroup>

@@ -1,0 +1,269 @@
+<UserControl x:Class="AstroNucleaus.Wpf.Views.LeadCycleView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:AstroNucleaus.Wpf.ViewModels"
+             xmlns:controls="clr-namespace:AstroNucleaus.Wpf.Controls"
+             xmlns:views="clr-namespace:AstroNucleaus.Wpf.Views"
+             mc:Ignorable="d" d:DesignWidth="1300" d:DesignHeight="850"
+             d:DataContext="{d:DesignInstance Type=vm:LeadCycleViewModel}">
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="/AstroNucleaus.Wpf;component/Themes/Tables.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+
+            <Style x:Key="InputLabel" TargetType="TextBlock">
+                <Setter Property="FontWeight" Value="SemiBold" />
+                <Setter Property="Margin" Value="0,12,0,6" />
+            </Style>
+            <Style x:Key="Hint" TargetType="TextBlock">
+                <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
+                <Setter Property="FontSize" Value="12" />
+                <Setter Property="Margin" Value="0,4,0,0" />
+                <Setter Property="TextWrapping" Value="Wrap" />
+            </Style>
+            <Style x:Key="StatValue" TargetType="TextBlock">
+                <Setter Property="FontSize" Value="20" />
+                <Setter Property="FontWeight" Value="SemiBold" />
+                <Setter Property="Margin" Value="0,4,0,0" />
+            </Style>
+            <Style x:Key="StatLabel" TargetType="TextBlock">
+                <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
+                <Setter Property="FontSize" Value="12" />
+                <Setter Property="TextWrapping" Value="Wrap" />
+            </Style>
+        </ResourceDictionary>
+    </UserControl.Resources>
+
+    <DockPanel Margin="8,20,8,12">
+        <StackPanel DockPanel.Dock="Top" Margin="0,0,0,14">
+            <TextBlock Style="{StaticResource PageTitle}" Text="Pb–Bi–Po Cycle" />
+            <TextBlock Style="{StaticResource SecondaryText}" Margin="0,4,0,0" FontSize="14"
+                       Text="Termination of the s-process and its opening at higher flux: 60 nuclides from Hg to Rn, constant flux, start from pure ²⁰⁶Pb." />
+        </StackPanel>
+
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="310" MinWidth="270" />
+                <ColumnDefinition Width="12" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <!-- Inputs -->
+            <Border Style="{StaticResource Card}" Padding="18,14">
+                <DockPanel>
+                    <StackPanel DockPanel.Dock="Bottom" Margin="0,14,0,0">
+                        <Button Style="{StaticResource PrimaryButton}" Tag="&#xE768;" Content="Run cycle" Command="{Binding RunCommand}" />
+                        <Grid Margin="0,10,0,0" Visibility="{Binding IsBusy, Converter={StaticResource Visibility}}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <ProgressBar Height="6" Value="{Binding Progress}" VerticalAlignment="Center" />
+                            <Button Grid.Column="1" Style="{StaticResource IconButton}" Width="26" Height="26" FontSize="11"
+                                    Content="&#xE711;" ToolTip="Cancel" Command="{Binding CancelCommand}" />
+                        </Grid>
+                        <TextBlock Text="{Binding Status}" TextWrapping="Wrap" Margin="0,8,0,0" FontSize="12">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding HasError}" Value="True">
+                                            <Setter Property="Foreground" Value="{StaticResource ErrorBrush}" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                    </StackPanel>
+
+                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                        <StackPanel Margin="0,0,14,0">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Style="{StaticResource Icon}" Text="&#xE9E9;" Margin="0,0,10,0" />
+                                <TextBlock Style="{StaticResource CardTitle}" Text="Irradiation" />
+                            </StackPanel>
+
+                            <TextBlock Style="{StaticResource InputLabel}" Text="Neutron flux, log₁₀(φ / cm⁻² s⁻¹)" />
+                            <DockPanel>
+                                <TextBox DockPanel.Dock="Right" Width="72" Margin="10,0,0,0"
+                                         Text="{Binding Log10Flux, UpdateSourceTrigger=LostFocus, StringFormat=0.##}" />
+                                <Slider Minimum="14" Maximum="28" Value="{Binding Log10Flux}" IsSnapToTickEnabled="True" TickFrequency="0.25"
+                                        VerticalAlignment="Center" />
+                            </DockPanel>
+                            <TextBlock Style="{StaticResource Hint}" Text="{Binding FluxText}" />
+
+                            <TextBlock Style="{StaticResource InputLabel}" Text="Capture cross sections (kT = 30 keV)" />
+                            <ComboBox ItemsSource="{Binding SetOptions}" SelectedValuePath="Set"
+                                      SelectedValue="{Binding CrossSections}" DisplayMemberPath="Name" />
+                            <TextBlock Style="{StaticResource Hint}"
+                                       Text="The second set uses ²⁰⁹Pb, ²¹⁰Bi and ²¹⁰Po as quoted in the text of Galaxies 14, 46. The abundances tabulated there follow from the first." />
+
+                            <Expander Header="Advanced" Margin="0,16,0,0">
+                                <StackPanel Margin="0,4,0,0">
+                                    <TextBlock Style="{StaticResource InputLabel}" Text="Exposure at the end (mb⁻¹)" />
+                                    <TextBox Text="{Binding FinalExposure, UpdateSourceTrigger=LostFocus}" />
+                                    <TextBlock Style="{StaticResource Hint}" Text="One turn of the cycle takes about 2 mb⁻¹." />
+                                </StackPanel>
+                            </Expander>
+                        </StackPanel>
+                    </ScrollViewer>
+                </DockPanel>
+            </Border>
+
+            <!-- Results -->
+            <Grid Grid.Column="2">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+
+                <UniformGrid Rows="1" Columns="4">
+                    <Border Style="{StaticResource Card}" Padding="16,12" Margin="0,0,10,0">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource StatLabel}" Text="²¹⁰Po at its maximum" />
+                            <TextBlock Style="{StaticResource StatValue}" Text="{Binding PoloniumText}" />
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource Card}" Padding="16,12" Margin="0,0,10,0">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource StatLabel}" Text="²¹⁰Po from local balance" />
+                            <TextBlock Style="{StaticResource StatValue}" Text="{Binding EstimateText}" />
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource Card}" Padding="16,12" Margin="0,0,10,0">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource StatLabel}" Text="Time of the maximum" />
+                            <TextBlock Style="{StaticResource StatValue}" Text="{Binding MomentText}" />
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource Card}" Padding="16,12">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource StatLabel}" Text="²⁰⁹Pb + ²¹⁰Pb + ²¹¹Pb" />
+                            <TextBlock Style="{StaticResource StatValue}" Text="{Binding HeavyLeadText}" />
+                        </StackPanel>
+                    </Border>
+                </UniformGrid>
+
+                <TabControl Grid.Row="1" Style="{StaticResource PageTabControl}" Margin="0,12,0,0">
+                    <TabItem Header="Evolution" Tag="&#xE9D2;">
+                        <Border Style="{StaticResource Card}" Padding="16,12,16,8">
+                            <DockPanel>
+                                <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                                    <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" Content="&#xE896;"
+                                            ToolTip="Export all nuclides as CSV" Command="{Binding ExportCsvCommand}" />
+                                    <CheckBox DockPanel.Dock="Right" Margin="0,0,12,0" VerticalAlignment="Center" Content="Log scale" IsChecked="{Binding LogAbundance}" />
+                                    <TextBlock Style="{StaticResource CardTitle}" Text="Abundances during the irradiation" VerticalAlignment="Center" />
+                                </DockPanel>
+                                <TextBlock DockPanel.Dock="Bottom" Text="{Binding ConditionsText}" Style="{StaticResource Hint}" Margin="0,8,0,0" />
+                                <controls:LogXPlot Series="{Binding EvolutionSeries}" LogY="{Binding LogAbundance}" MarkerLogX="{Binding MomentLogTime}"
+                                                   XTitle="Time (s)" YTitle="% of initial ²⁰⁶Pb" />
+                            </DockPanel>
+                        </Border>
+                    </TabItem>
+
+                    <TabItem Header="N–Z path" Tag="&#xE80A;">
+                        <Border Style="{StaticResource Card}" Padding="12,10">
+                            <views:NuclidePlaybackView DataContext="{Binding Playback}" />
+                        </Border>
+                    </TabItem>
+
+                    <TabItem Header="Capture or decay" Tag="&#xE8AB;">
+                        <Border Style="{StaticResource Card}" Padding="16,12,16,8">
+                            <DockPanel>
+                                <TextBlock DockPanel.Dock="Top" Style="{StaticResource CardTitle}" Text="Probability of capture before decay, φσ / (φσ + λ)" Margin="0,0,0,8" />
+                                <DataGrid DockPanel.Dock="Bottom" Height="130" Margin="0,8,0,0" Style="{StaticResource TableGrid}" ItemsSource="{Binding BranchRows}">
+                                    <DataGrid.Columns>
+                                        <DataGridTextColumn Header="Nuclide" Binding="{Binding Nuclide}" Width="90" />
+                                        <DataGridTextColumn Header="σ (mb)" Binding="{Binding MacsMillibarn, StringFormat=0.###}" Width="90" />
+                                        <DataGridTextColumn Header="T½" Binding="{Binding HalfLife}" Width="100" />
+                                        <DataGridTextColumn Header="φ at 50 % (cm⁻² s⁻¹)" Binding="{Binding CrossoverFlux, StringFormat=0.##E+0}" Width="170" />
+                                        <DataGridTextColumn Header="Capture at chosen φ (%)" Binding="{Binding CapturePercent, StringFormat=0.##}" Width="*" />
+                                    </DataGrid.Columns>
+                                </DataGrid>
+                                <controls:LogXPlot Series="{Binding CaptureSeries}" MarkerLogX="{Binding Log10Flux}"
+                                                   XTitle="Flux φ (cm⁻² s⁻¹)" YTitle="Capture (%)" />
+                            </DockPanel>
+                        </Border>
+                    </TabItem>
+
+                    <TabItem Header="Flux scan" Tag="&#xE9D9;">
+                        <Border Style="{StaticResource Card}" Padding="16,12,16,8">
+                            <DockPanel>
+                                <TextBlock DockPanel.Dock="Top" Style="{StaticResource CardTitle}" Text="Abundances at the ²¹⁰Po maximum" Margin="0,0,0,8" />
+                                <DataGrid DockPanel.Dock="Bottom" Height="270" Margin="0,8,0,0" Style="{StaticResource TableGrid}" ItemsSource="{Binding FluxRows}">
+                                    <DataGrid.Columns>
+                                        <DataGridTextColumn Header="φ" Binding="{Binding Flux, StringFormat=0E+0}" Width="70" />
+                                        <DataGridTextColumn Header="n_n (cm⁻³)" Binding="{Binding NeutronDensity, StringFormat=0.##E+0}" Width="90" />
+                                        <DataGridTextColumn Header="Time" Binding="{Binding Time}" Width="85" />
+                                        <DataGridTextColumn Header="²⁰⁶Pb %" Binding="{Binding Pb206, StringFormat=0.###E+0}" Width="85" />
+                                        <DataGridTextColumn Header="²⁰⁷Pb %" Binding="{Binding Pb207, StringFormat=0.###E+0}" Width="85" />
+                                        <DataGridTextColumn Header="²⁰⁸Pb %" Binding="{Binding Pb208, StringFormat=0.###E+0}" Width="85" />
+                                        <DataGridTextColumn Header="²⁰⁹Bi %" Binding="{Binding Bi209, StringFormat=0.###E+0}" Width="85" />
+                                        <DataGridTextColumn Header="²¹⁰Bi %" Binding="{Binding Bi210, StringFormat=0.###E+0}" Width="85" />
+                                        <DataGridTextColumn Header="²¹⁰Po %" Binding="{Binding Po210, StringFormat=0.###E+0}" Width="85" />
+                                        <DataGridTextColumn Header="²⁰⁹⁻²¹¹Pb %" Binding="{Binding HeavyLead, StringFormat=0.###E+0}" Width="*" />
+                                    </DataGrid.Columns>
+                                </DataGrid>
+                                <controls:LogXPlot Series="{Binding ScanSeries}" LogY="True" XTitle="Flux φ (cm⁻² s⁻¹)" YTitle="% of initial ²⁰⁶Pb" />
+                            </DockPanel>
+                        </Border>
+                    </TabItem>
+
+                    <TabItem Header="Closed cycle" Tag="&#xE72C;">
+                        <Border Style="{StaticResource Card}" Padding="16,12,16,8">
+                            <DockPanel>
+                                <TextBlock DockPanel.Dock="Top" Style="{StaticResource CardTitle}" Text="Limiting composition with full return to ²⁰⁶Pb" />
+                                <TextBlock DockPanel.Dock="Top" Style="{StaticResource Hint}" Margin="0,4,0,8"
+                                           Text="Four nuclides; every capture on ²⁰⁹Bi returns to ²⁰⁶Pb. In the limit σN is equal, so N ∝ 1/σ. These are not fractions in a star. Updated set: ENDF/B-VII.1 at 30 keV." />
+                                <DataGrid Style="{StaticResource TableGrid}" ItemsSource="{Binding ClosedCycle}">
+                                    <DataGrid.Columns>
+                                        <DataGridTextColumn Header="Nuclide" Binding="{Binding Nuclide}" Width="90" />
+                                        <DataGridTextColumn Header="σ classical (mb)" Binding="{Binding ClassicalMillibarn, StringFormat=0.###}" Width="120" />
+                                        <DataGridTextColumn Header="σ updated (mb)" Binding="{Binding UpdatedMillibarn, StringFormat=0.###}" Width="120" />
+                                        <DataGridTextColumn Header="Limit, classical" Binding="{Binding ClassicalLimit, StringFormat=P2}" Width="120" />
+                                        <DataGridTextColumn Header="Limit, updated" Binding="{Binding UpdatedLimit, StringFormat=P2}" Width="120" />
+                                        <DataGridTextColumn Header="Updated / classical" Binding="{Binding Ratio, StringFormat=0.##}" Width="*" />
+                                    </DataGrid.Columns>
+                                </DataGrid>
+                            </DockPanel>
+                        </Border>
+                    </TabItem>
+
+                    <TabItem Header="Nuclides" Tag="&#xE8FD;">
+                        <Border Style="{StaticResource Card}" Padding="6">
+                            <DataGrid Style="{StaticResource TableGrid}" ItemsSource="{Binding NuclideRows}">
+                                    <DataGrid.Columns>
+                                        <DataGridTextColumn Header="Nuclide" Binding="{Binding Nuclide}" Width="80" />
+                                        <DataGridTextColumn Header="Z" Binding="{Binding Nuclide.Z}" Width="45" />
+                                        <DataGridTextColumn Header="N" Binding="{Binding Nuclide.N}" Width="50" />
+                                        <DataGridTextColumn Header="% at ²¹⁰Po maximum" Binding="{Binding Percent, StringFormat=0.###E+0}" Width="150" />
+                                        <DataGridTextColumn Header="σ (mb)" Binding="{Binding MacsMillibarn, StringFormat=0.###}" Width="80" />
+                                        <DataGridTextColumn Header="σ from" Binding="{Binding MacsSource}" Width="110" />
+                                        <DataGridTextColumn Header="T½" Binding="{Binding HalfLife}" Width="90" />
+                                        <DataGridTextColumn Header="T½ from" Binding="{Binding DecaySource}" Width="*" />
+                                    </DataGrid.Columns>
+                                </DataGrid>
+                        </Border>
+                    </TabItem>
+
+                    <TabItem Header="Model &amp; data" Tag="&#xE946;">
+                        <Border Style="{StaticResource Card}" Padding="20,16">
+                            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                <StackPanel>
+                                    <TextBlock Style="{StaticResource CardTitle}" Text="Model" />
+                                    <TextBlock TextWrapping="Wrap" Margin="0,8,0,0" LineHeight="21"><Run Text="Closed at low flux: ²⁰⁶Pb → ²⁰⁷Pb → ²⁰⁸Pb → ²⁰⁹Pb → ²⁰⁹Bi → ²¹⁰Bi → ²¹⁰Po → ²⁰⁶Pb. At higher flux ²¹⁰Po captures before its α decay, and ²¹¹Po returns matter to ²⁰⁷Pb instead; at still higher flux ²⁰⁹Pb captures and matter moves on along the lead chain."/><LineBreak/><LineBreak/><Run Text="Bateman equations dN/dt = A·N with (n,γ), α and β⁻ transitions at constant φ, solved with N(t) = exp(At)·N(0) by CRAM-16. Captures and decays that cross the edge of the network (²⁰⁶Hg, ²¹⁶Tl, ²¹⁹Pb, ²²⁰Bi, ²²⁰Po, ²²⁰At, ²²⁰Rn) are counted as leakage. Abundances are compared at the maximum of ²¹⁰Po."/><LineBreak/><LineBreak/><Run Text="Local balance: N(²¹⁰Po) ≈ λ(²¹⁰Bi)·N(²¹⁰Bi) / (λ(²¹⁰Po) + φσ(²¹⁰Po)). It shows why ²¹⁰Po falls although its feeding grows: its mean lifetime shrinks faster."/><LineBreak/><LineBreak/><Run Text="Not included: isomers (²¹⁰Bi^m), β-delayed neutrons, stellar decay rates, a time-dependent flux, mixing, and decay after the irradiation. Fluxes above about 10²⁴ cm⁻² s⁻¹ test the limits of the model."/></TextBlock>
+                                    <TextBlock Style="{StaticResource CardTitle}" Text="Data" Margin="0,20,0,0" />
+                                    <TextBlock TextWrapping="Wrap" Margin="0,8,0,0" LineHeight="21"><Run Text="Built in, nothing is downloaded. σ at kT = 30 keV: EAF-2010 (NNDC, Pritychenko &amp; Mughabghab 2012) where available, otherwise JINA REACLIB (theoretical). The published network used TALYS for the latter, so results beyond ²¹¹Pb can differ. Half-lives: ENDF/B-VIII.0, and NUBASE2020 where it has none or only a limit. The source of every value is in the Nuclides tab."/><LineBreak/><LineBreak/><Run Text="References: N. Kenzhebayev et al., Galaxies 14, 46 (2026); R. Spassyuk et al., Adv. Nucl. Sci. Appl. 2(1), 30 (2026)."/></TextBlock>
+                                </StackPanel>
+                            </ScrollViewer>
+                        </Border>
+                    </TabItem>
+
+                </TabControl>
+            </Grid>
+        </Grid>
+    </DockPanel>
+</UserControl>

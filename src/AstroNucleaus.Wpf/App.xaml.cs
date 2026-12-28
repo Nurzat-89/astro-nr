@@ -1,6 +1,7 @@
 using System.Windows;
 using AstroNucleaus.Application;
 using AstroNucleaus.Infrastructure;
+using AstroNucleaus.Wpf.Services;
 using AstroNucleaus.Wpf.ViewModels;
 using AstroNucleaus.Wpf.Views;
 using Microsoft.Extensions.DependencyInjection;
@@ -20,7 +21,14 @@ public partial class App : System.Windows.Application
                 services.AddApplication();
                 services.AddInfrastructure();
 
-                services.AddSingleton<MainViewModel>();
+                services.AddSingleton<IFileDialogService, FileDialogService>();
+                services.AddSingleton<EndfBrowserViewModel>();
+                services.AddSingleton<SProcessViewModel>();
+                services.AddSingleton<IProcessViewModel>();
+                services.AddSingleton<RProcessViewModel>();
+                services.AddSingleton<LeadCycleViewModel>();
+                services.AddSingleton<SettingsViewModel>();
+                services.AddSingleton<ShellViewModel>();
                 services.AddSingleton<MainWindow>();
             })
             .Build();
